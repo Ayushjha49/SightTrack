@@ -1,0 +1,16 @@
+# date: 2026-12-19T20:59:05
+# git_commit: 86f1b12
+# command: eval/experiments/e10_survface.py
+# config: configs/default.yaml
+# device: auto · sample_fps: 5.0
+# part: test · target_fpir: 0.01
+model,fpir,tau,tpir20,tpir1
+arcface_r50,0.3,0.6349,0.0634,0.035
+arcface_r50,0.2,0.6728,0.0408,0.0242
+arcface_r50,0.1,0.7187,0.0205,0.0133
+sface,0.3,0.6721,0.0495,0.0242
+sface,0.2,0.6948,0.0344,0.019
+sface,0.1,0.7246,0.0187,0.012
+adaface_ir101,0.3,0.603,0.0545,0.0328
+adaface_ir101,0.2,0.6458,0.0332,0.0212
+adaface_ir101,0.1,0.7039,0.0143,0.0102

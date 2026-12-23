@@ -1,0 +1,136 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens. Every colour, font, size and corner in the app comes from here;
+ * components use the token names (bg-card, text-ink, rounded-card…), never colour codes.
+ * Orange (attention*) only ever means "this needs your attention"; the score bar (score) is
+ * the one other use.
+ */
+@theme {
+  --color-*: initial;
+  --color-page: #f4f1ec;
+  --color-card: #ffffff;
+  --color-ink: #1d1916;
+  --color-quiet: #625a50;
+  --color-second: #efeae3;
+  --color-selected: #f7f4f0;
+  --color-switcher: #e5ded4;
+  --color-field: #9c9184;
+  --color-attention: #ff9466;
+  --color-attention-soft: #ffe1d2;
+  --color-attention-ink: #b5400f;
+  --color-good: #3f6b3f;
+  /* The match score's bar. The same orange, used only to show how similar two faces are. */
+  --color-score: #ff9466;
+  /* Thin lines: between rows of a card, and the line of a day. */
+  --color-rule: #ede8e0;
+  --color-day-line: #e4ddd3;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-sans: 'Red Hat Display', ui-sans-serif, system-ui, sans-serif;
+
+  --text-title: 56px;
+  --text-title--line-height: 1;
+  --text-title--letter-spacing: -0.03em;
+  --text-title--font-weight: 500;
+  --text-title-phone: 42px;
+  --text-title-phone--line-height: 1;
+  --text-title-phone--letter-spacing: -0.03em;
+  --text-title-phone--font-weight: 500;
+  --text-heading: 34px;
+  --text-heading--line-height: 1.1;
+  --text-heading--letter-spacing: -0.025em;
+  --text-heading--font-weight: 500;
+  --text-subheading: 24px;
+  --text-subheading--line-height: 1.25;
+  --text-subheading--letter-spacing: -0.02em;
+  --text-subheading--font-weight: 500;
+  --text-body: 16px;
+  --text-body--line-height: 1.5;
+  --text-large: 17px;
+  --text-large--line-height: 1.5;
+  --text-label: 15px;
+  --text-label--line-height: 1.35;
+  --text-small: 14px;
+  --text-small--line-height: 1.45;
+
+  --radius-card: 22px;
+  --radius-photo: 14px;
+  --radius-button: 14px;
+  --radius-field: 12px;
+  --radius-chip: 10px;
+
+  --animate-appear: appear 0.18s ease-out both;
+  /* The sign-in eye: a quick blink about every 6 seconds. */
+  --animate-blink: blink 6s ease-in-out infinite;
+
+  @keyframes blink {
+    0%,
+    95%,
+    98%,
+    100% {
+      transform: scaleY(1);
+    }
+    96.5% {
+      transform: scaleY(0.04);
+    }
+  }
+
+  @keyframes appear {
+    0% {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    100% {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+@layer base {
+  html {
+    background: var(--color-page);
+  }
+
+  body {
+    @apply min-h-screen bg-page font-sans text-body text-ink antialiased;
+  }
+
+  input,
+  textarea,
+  select,
+  button {
+    font: inherit;
+    color: inherit;
+  }
+
+  input[type='range'],
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  /* Respect the computer's reduced-motion setting everywhere. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Printing (the sighting report): margins that suit A4 and Letter alike. */
+@page {
+  margin: 14mm;
+}

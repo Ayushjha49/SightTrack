@@ -1,0 +1,18 @@
+# Degradation sweep for experiment E2 (WORKFLOW §9.2).
+# Each sweep varies one parameter; every other parameter stays clean.
+sweeps:
+  resolution:
+    parameter: interocular_px # target eye distance in pixels (converted to a scale per clip)
+    levels: [64, 48, 32, 24, 16, 12, 8]
+  motion_blur:
+    parameter: motion_blur_px
+    levels: [0, 3, 5, 9, 15]
+  noise:
+    parameter: noise_sigma
+    levels: [0, 5, 10, 20]
+  jpeg:
+    parameter: jpeg_quality
+    levels: [100, 70, 50, 30, 15]
+  illumination:
+    parameter: gain
+    levels: [1.0, 0.6, 0.4, 0.2]

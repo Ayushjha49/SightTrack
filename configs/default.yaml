@@ -1,0 +1,53 @@
+# SPYDER default configuration.
+# Override locally with configs/local.yaml (gitignored) or pass --config to any command.
+
+device: auto # auto | cpu | mps | cuda  (auto: CoreML on Mac, CUDA if present, else CPU)
+
+paths: # relative paths are resolved from the project root
+  data_dir: data
+  models_dir: models
+  database: data/spyder.db
+  index_cache_dir: data/cache/indexes
+  calibration_file: data/calibration.json
+  gallery_dir: data/gallery # consented volunteers (see spyderweb/evaluation/gallery.py)
+  distractors_dir: data/distractors # face photos of people not in the gallery
+  tinyface_dir: data/benchmarks/tinyface
+  split_file: eval/protocols/split.json # frozen validation/test split (committed)
+  results_dir: eval/results
+
+recognition:
+  model: arcface_r50 # arcface_r50 | sface | adaface_ir101
+  det_size: 640 # detector input size in pixels
+  det_threshold: 0.5 # minimum face detection confidence
+  quality_gate: 0.0 # minimum face quality 0–1; tuned on the validation split (E4)
+  enrolment_views: 1 # K augmented views of the reference photo (E3)
+
+matching:
+  target_fpir: 0.01 # false positive identification rate used to pick the threshold
+  provisional_thresholds: # used until `spyderweb calibrate` writes data/calibration.json
+    arcface_r50: 0.36
+    sface: 0.36
+    adaface_ir101: 0.36
+  top_r: 20
+
+scan:
+  sample_fps: 5 # frames per second sampled from video
+  track_iou: 0.3 # minimum box overlap to continue a track
+  track_max_gap_s: 1.0 # a track ends after this long without a matching face
+
+live:
+  sample_fps: 5 # frames per second run through face recognition
+  display_fps: 25 # frames per second shown on the camera wall (in-between frames reuse the last boxes)
+  alert_cooldown_s: 60
+
+storage:
+  evidence_retention_days: 7
+  index_cache_max_gb: 2.0
+  index_cache_max_age_days: 7
+  cleanup_interval_hours: 24 # the server cleans up at startup, then this often
+
+api:
+  host: 127.0.0.1
+  port: 8000
+  cors_origins:
+    - http://localhost:5173

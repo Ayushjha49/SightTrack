@@ -1,0 +1,78 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Frontend
+node_modules/
+dist/
+.vite/
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+configs/local.yaml
+
+# Data, models, recordings — never committed
+/data/
+# What a restore leaves beside the data folder, and backup files (people's photos, camera
+# addresses)
+/data-before-restore-*/
+/.data.restoring-*/
+*.sightbackup
+.sighttrack-backup-*.partial
+/models/
+/recordings/
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.npy
+*.faiss
+*.db
+*.sqlite
+
+# Photos of people are never committed: only the result charts and the README screenshots
+# (drawn faces only) are
+*.jpg
+*.jpeg
+*.png
+*.heic
+*.heif
+*.webp
+*.bmp
+*.tif
+*.tiff
+!/eval/results/*.png
+!/documentation/screenshots/*.png
+
+# Backups, wherever they are kept
+/backups/
+*.sightbackup*
+
+# Lesson folders for eval/experiments/e15_classroom.py, and what it writes
+/lesson*/
+e15-faces/
+e15-report.txt
+e15-review.html
+e15-rows.csv
+ticks.json
+
+# Private notes and local tool settings
+/LEARNING.md
+/ATTENDANCE-PLAN.md
+
+# Experiment raw output (summaries in eval/results/*.csv are committed)
+eval/results/raw/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

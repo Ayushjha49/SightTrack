@@ -1,0 +1,502 @@
+// Look for someone in saved videos: choose who and which videos, follow progress, see results.
+
+import { useRef, useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+
+import { media } from '../../api/client'
+import type { Candidate, Recording, Scan } from '../../api/types'
+import { ConfirmDialog } from '../../components/Dialog'
+import { Photo } from '../../components/Photo'
+import { Button, Details, Disclosure, Note, PageTitle, ProgressBar, Select, Switcher } from '../../components/ui'
+import { countWord, durationWords, formatCount, formatPercent, plural, videoTimeWords } from '../../lib/format'
+import { falseAlarmLabel, matchWords } from '../../lib/matching'
+import { SCORE_MEANING, scoreTexts } from '../../lib/score'
+import { useIsOwner, useStore } from '../../state/context'
+import { SearchPhoto } from './SearchPhoto'
+import { usePhotoSearch } from './usePhotoSearch'
+
+const QUICK_LOOK_NAME = 'The person in your quick look photo'
+const PHOTO_NAME = 'The person in your photo'
+
+type Who = 'saved' | 'photo'
+const WHO_OPTIONS: { value: Who; label: string }[] = [
+  { value: 'saved', label: 'A saved person' },
+  { value: 'photo', label: 'Use a photo' },
+]
+
+export function SearchPage() {
+  const { state } = useStore()
+  const scan = state.search.scanId ? state.scans[state.search.scanId] : undefined
+  return (
+    <div className="flex flex-col gap-6">
+      <PageTitle title="Search video" />
+      <div className="flex flex-wrap gap-2.5">
+        <SearchSetup running={scan !== undefined && !isFinished(scan)} />
+        <section
+          aria-label="Results"
+          aria-live="polite"
+          className="flex min-w-0 flex-[2.4_1_600px] flex-col gap-5 rounded-card bg-card p-[26px] max-md:basis-full"
+        >
+          {!scan ? <NothingYet /> : !isFinished(scan) ? <Progress scan={scan} /> : <Finished scan={scan} />}
+        </section>
+      </div>
+    </div>
+  )
+}
+
+const isFinished = (scan: Scan) => scan.status === 'done' || scan.status === 'failed'
+
+function useWhoName() {
+  const { state } = useStore()
+  return (templateId: string | null) => {
+    if (!templateId) return ''
+    if (templateId.startsWith('PS-')) return PHOTO_NAME
+    if (templateId === state.quickScan.id || templateId.startsWith('QS-')) return QUICK_LOOK_NAME
+    return state.subjects.find((s) => s.id === templateId)?.name ?? 'A person who has since been removed'
+  }
+}
+
+/** "Front entrance and Reception" from the recordings a search covered. */
+function useVideoNames() {
+  const { state } = useStore()
+  // Results name a video by its file name; recordings carry it without the extension.
+  const one = (key: string) =>
+    state.recordings.find((r) => r.id === key || r.name === key || r.name === key.replace(/\.[^.]+$/, ''))?.name ?? key
+  const many = (ids: string[]) => {
+    const names = ids.map(one)
+    return names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+  }
+  return { one, many }
+}
+
+function SearchSetup({ running }: { running: boolean }) {
+  const { state, actions } = useStore()
+  const owner = useIsOwner()
+  const { templateId, recordings } = state.search
+  const quickId = state.quickScan.id
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [uploading, setUploading] = useState(false)
+  const [deleting, setDeleting] = useState<Recording | null>(null)
+  const [starting, setStarting] = useState(false)
+  const [who, setWho] = useState<Who>('saved')
+  const photoSearch = usePhotoSearch()
+
+  const subject = state.subjects.find((s) => s.id === templateId)
+  const photo = templateId && templateId === quickId ? media.quickScanPhoto(quickId) : subject ? media.subjectPhoto(subject) : null
+
+  const upload = async (file: File | undefined) => {
+    if (fileInput.current) fileInput.current.value = ''
+    if (!file) return
+    setUploading(true)
+    try {
+      const recording = await actions.uploadRecording(file, file.name.replace(/\.[^.]+$/, ''), '')
+      actions.search.toggleRecording(recording.id)
+    } catch {
+      // the store shows the reason
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  const start = async () => {
+    setStarting(true)
+    await actions.search.start().catch(() => undefined) // the store shows the reason
+    setStarting(false)
+  }
+
+  const blocked = !templateId
+    ? who === 'photo'
+      ? photoSearch.search && photoSearch.search.face === null
+        ? 'Choose the face to look for.'
+        : 'Give a photo of the person.'
+      : 'Choose who to look for.'
+    : recordings.length === 0
+      ? 'Choose at least one video.'
+      : ''
+
+  return (
+    <section
+      aria-label="What to look for"
+      className="flex min-w-0 flex-[1_1_320px] flex-col gap-[22px] rounded-card bg-card p-[26px] max-md:basis-full"
+    >
+      {state.recordings.length === 0 && (
+        <div className="flex flex-col items-start gap-3 rounded-photo bg-selected p-4">
+          <p className="text-large font-semibold">No videos yet</p>
+          <p className="text-quiet">
+            {owner ? 'Add a video from a camera to search it.' : 'An owner adds the videos to search.'}
+          </p>
+          {owner && (
+            <Button variant="primary" disabled={uploading} onClick={() => fileInput.current?.click()}>
+              {uploading ? 'Adding the video…' : 'Add a video'}
+            </Button>
+          )}
+        </div>
+      )}
+
+      <div className="flex flex-col gap-3">
+        <h2 className="text-[20px] font-semibold">Who are you looking for?</h2>
+        <Switcher
+          label="Who are you looking for?"
+          options={WHO_OPTIONS}
+          value={who}
+          wide
+          onChange={(next) => {
+            setWho(next)
+            if (next === 'saved') photoSearch.drop()
+            else if (templateId && !templateId.startsWith('PS-')) actions.search.selectTemplate('')
+          }}
+        />
+        {who === 'saved' ? (
+          <>
+            <div className="flex items-center gap-3.5">
+              <span className="relative h-[88px] w-[72px] flex-none overflow-hidden rounded-field bg-second">
+                {photo && <Photo src={photo} alt="" />}
+              </span>
+              <label className="min-w-0 flex-1">
+                <span className="sr-only">Person</span>
+                <Select value={templateId && !templateId.startsWith('PS-') ? templateId : ''} onChange={(e) => actions.search.selectTemplate(e.target.value)}>
+                  <option value="" disabled>
+                    Choose a person
+                  </option>
+                  {quickId && <option value={quickId}>{QUICK_LOOK_NAME}</option>}
+                  {state.subjects.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+            </div>
+            {state.subjects.length === 0 && !quickId && (
+              <p className="text-quiet">Nobody saved yet. Use a photo instead, or add a person.</p>
+            )}
+          </>
+        ) : (
+          <SearchPhoto photoSearch={photoSearch} />
+        )}
+      </div>
+
+      <fieldset className="min-w-0">
+        <legend className="mb-2 text-[20px] font-semibold">In which videos?</legend>
+        <ul className="flex flex-col">
+          {state.recordings.map((r) => (
+            <li key={r.id} className="flex items-center gap-2">
+              <label className="flex min-h-[48px] min-w-0 flex-1 cursor-pointer items-center gap-3 text-large has-[:disabled]:cursor-not-allowed">
+                <input
+                  type="checkbox"
+                  className="h-[22px] w-[22px] flex-none cursor-pointer disabled:cursor-not-allowed"
+                  disabled={!r.available}
+                  checked={recordings.includes(r.id)}
+                  onChange={() => actions.search.toggleRecording(r.id)}
+                />
+                <span className="min-w-0">
+                  <span className="block truncate">{r.name}</span>
+                  <span className={r.available ? 'block text-body text-quiet' : 'block text-body font-semibold text-attention-ink'}>
+                    {r.available ? `${durationWords(r.duration_s)}${r.camera ? `, ${r.camera}` : ''}` : 'File missing'}
+                  </span>
+                </span>
+              </label>
+              {owner && (
+                <Button variant="quietText" onClick={() => setDeleting(r)} aria-label={`Delete ${r.name}`}>
+                  Delete
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+        {owner && (
+          <>
+            <input
+              ref={fileInput}
+              type="file"
+              accept="video/*"
+              className="hidden"
+              tabIndex={-1}
+              aria-hidden="true"
+              onChange={(e) => void upload(e.target.files?.[0])}
+            />
+            {state.recordings.length > 0 && (
+              <Button variant="text" disabled={uploading} onClick={() => fileInput.current?.click()} className="mt-1">
+                {uploading ? 'Adding the video…' : 'Add a video'}
+              </Button>
+            )}
+          </>
+        )}
+      </fieldset>
+
+      <div className="mt-auto flex flex-col gap-2">
+        <Button variant="primary" disabled={Boolean(blocked) || running || starting} onClick={() => void start()}>
+          {running || starting ? 'Searching…' : 'Search'}
+        </Button>
+        {blocked && <p className="text-quiet">{blocked}</p>}
+      </div>
+
+      <ConfirmDialog
+        open={deleting !== null}
+        title={`Delete ${deleting?.name ?? 'this video'}?`}
+        confirmLabel="Delete"
+        onCancel={() => setDeleting(null)}
+        onConfirm={() => {
+          const id = deleting?.id
+          setDeleting(null)
+          if (id) void actions.deleteRecording(id).catch(() => undefined)
+        }}
+      >
+        The uploaded video and everything found in it for searches are deleted. If it is playing as a camera, it stops.
+      </ConfirmDialog>
+    </section>
+  )
+}
+
+function NothingYet() {
+  return (
+    <div className="flex flex-col gap-2">
+      <h2 className="text-[30px] leading-[1.15] font-medium tracking-[-0.035em]">Results appear here</h2>
+      <p className="max-w-[52ch] text-large text-quiet">
+        Choose a person and at least one video, then press Search. Every face in the videos is compared with their
+        photo.
+      </p>
+    </div>
+  )
+}
+
+function Progress({ scan }: { scan: Scan }) {
+  const whoName = useWhoName()
+  const preparing = scan.status === 'queued' || scan.status === 'indexing'
+  return (
+    <div className="flex flex-col gap-4" role="status">
+      <div>
+        <h2 className="text-[30px] leading-[1.15] font-medium tracking-[-0.035em]">Searching…</h2>
+        <p className="mt-1.5 text-quiet">
+          Looking for {whoName(scan.template_id).replace(/^The person/, 'the person')}
+          {scan.current ? `. Now: ${scan.current}` : ''}
+        </p>
+      </div>
+      <ProgressBar value={scan.progress * 100} label="Search progress" />
+      <p className="text-large">
+        {formatPercent(scan.progress)} done. {formatCount(scan.faces_checked)} {plural(scan.faces_checked, 'face', 'faces')}{' '}
+        checked, {formatCount(scan.faces_unclear)} too unclear to use.
+      </p>
+      {preparing && (
+        <p className="text-quiet">The first search of a video takes longest. Searching the same video again is quicker.</p>
+      )}
+    </div>
+  )
+}
+
+function Finished({ scan }: { scan: Scan }) {
+  const { actions } = useStore()
+  const again = (
+    <Button variant="text" onClick={actions.search.reset}>
+      New search
+    </Button>
+  )
+  if (scan.status === 'failed' || !scan.result) {
+    return (
+      <div className="flex flex-col gap-4">
+        <h2 className="text-[30px] leading-[1.15] font-medium tracking-[-0.035em]">The search stopped</h2>
+        <Note tone="block" live>
+          {/no such file|not found|missing/i.test(scan.error)
+            ? 'A video file is missing, so the search could not finish. Choose other videos, or add the video again.'
+            : 'Something went wrong before the search finished.'}
+        </Note>
+        {scan.error && (
+          <Disclosure summary="More details">
+            <p className="[overflow-wrap:anywhere] text-quiet">{scan.error}</p>
+          </Disclosure>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <Button variant="primary" onClick={() => void actions.search.start().catch(() => undefined)}>
+            Try again
+          </Button>
+          {again}
+        </div>
+      </div>
+    )
+  }
+  return scan.result.candidates.length > 0 ? <Results scan={scan} again={again} /> : <NoMatch scan={scan} again={again} />
+}
+
+function Results({ scan, again }: { scan: Scan; again: ReactNode }) {
+  const videos = useVideoNames()
+  const result = scan.result!
+  const { candidates } = result
+  const videoKeys = [...new Set(candidates.map((c) => c.video))]
+  const severalVideos = videoKeys.length > 1
+  // The search's own match level: the one this search was decided with.
+  const captionWords = (c: Candidate) => {
+    const words = `${matchWords(c.score, result.threshold)} ${scoreTexts(c.score, result.threshold).score}`
+    return severalVideos ? `${words}, ${videos.one(c.video)}` : words
+  }
+  return (
+    <>
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+        <div className="min-w-0">
+          <h2 className="text-[30px] leading-[1.15] font-medium tracking-[-0.035em]">
+            {countWord(candidates.length)} possible {plural(candidates.length, 'sighting', 'sightings')}
+          </h2>
+          <p className="mt-1.5 text-quiet">{videos.many(videoKeys)}. Check each one before you rely on it.</p>
+        </div>
+        {again}
+      </div>
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-2.5">
+        {candidates.map((c) => (
+          <li key={c.rank} className="flex min-w-0 flex-col gap-2">
+            <div className="relative aspect-[4/5] overflow-hidden rounded-card bg-second">
+              <Photo
+                src={media.candidateFace(scan.id, c.rank)}
+                alt={`Face found at ${videoTimeWords(c.time_s)}${severalVideos ? ` in ${videos.one(c.video)}` : ''}`}
+              />
+            </div>
+            {/* The words go under the picture, so nothing covers the face. */}
+            <p className="min-w-0 text-label">
+              <strong className="block font-semibold">{videoTimeWords(c.time_s)}</strong>
+              <span className="block [overflow-wrap:anywhere]">{captionWords(c)}</span>
+            </p>
+          </li>
+        ))}
+      </ul>
+      <Disclosure summary="More details">
+        <div className="flex flex-col gap-6">
+          {videoKeys.map((key) => (
+            <Timeline key={key} name={videos.one(key)} candidates={candidates.filter((c) => c.video === key)} />
+          ))}
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[520px] text-left">
+              <thead className="text-quiet">
+                <tr>
+                  <th className="py-2 pr-4 font-normal">Number</th>
+                  <th className="py-2 pr-4 font-normal">Time in video</th>
+                  <th className="py-2 pr-4 font-normal">Similarity</th>
+                  <th className="py-2 pr-4 font-normal">Face clarity</th>
+                  <th className="py-2 font-normal">Video</th>
+                </tr>
+              </thead>
+              <tbody>
+                {candidates.map((c) => (
+                  <tr key={c.rank} className="border-t border-second">
+                    <td className="py-2 pr-4">{c.rank}</td>
+                    <td className="py-2 pr-4">{videoTimeWords(c.time_s)}</td>
+                    <td className="py-2 pr-4">{c.score.toFixed(3)}</td>
+                    <td className="py-2 pr-4">{formatPercent(c.quality)}</td>
+                    <td className="py-2">{videos.one(c.video)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <SearchNumbers scan={scan} />
+        </div>
+      </Disclosure>
+    </>
+  )
+}
+
+/** Where in each video the possible sightings are. */
+function Timeline({ name, candidates }: { name: string; candidates: Candidate[] }) {
+  return (
+    <figure className="flex flex-col gap-2">
+      <figcaption className="font-semibold">Where they appear in {name}</figcaption>
+      <div className="relative mt-5 h-10 rounded-field bg-selected">
+        {candidates.map((c) => (
+          <span
+            key={c.rank}
+            className="absolute -top-5 bottom-0 flex w-0 flex-col items-center"
+            style={{ left: `${Math.min(99, Math.max(1, c.position * 100))}%` }}
+          >
+            <span className="text-small font-semibold">{c.rank}</span>
+            <span className="w-0.5 flex-1 bg-ink" />
+          </span>
+        ))}
+      </div>
+      <div className="flex justify-between text-small text-quiet">
+        <span>Start</span>
+        <span>End</span>
+      </div>
+    </figure>
+  )
+}
+
+function SearchNumbers({ scan }: { scan: Scan }) {
+  const result = scan.result!
+  return (
+    <div className="flex flex-col gap-3">
+    <Details
+      rows={[
+        ['Faces checked', formatCount(result.faces_searched)],
+        ['Too unclear to use', formatCount(scan.faces_unclear)],
+        [
+          'Closest similarity',
+          result.best_score !== null
+            ? result.best_score.toFixed(3)
+            : scan.faces_unclear > 0
+              ? 'None compared'
+              : 'No faces were found',
+        ],
+        ['Needed for a match', result.threshold.toFixed(3)],
+        ['Wrong alerts allowed', falseAlarmLabel(result.target_fpir)],
+        ['Search number', scan.id],
+      ]}
+    />
+    <p className="text-quiet">{SCORE_MEANING}</p>
+    </div>
+  )
+}
+
+function NoMatch({ scan, again }: { scan: Scan; again: ReactNode }) {
+  const videos = useVideoNames()
+  const owner = useIsOwner()
+  const several = scan.recording_ids.length > 1
+  const where = `${several ? 'the videos' : 'the video'} ${videos.many(scan.recording_ids)}`
+  // Nothing was compared: every face was too unclear, or there were no faces at all.
+  const noneCompared = scan.result!.faces_searched === 0
+  const allUnclear = noneCompared && scan.faces_unclear > 0
+  return (
+    <>
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+        <h2 className="text-[30px] leading-[1.15] font-medium tracking-[-0.035em]">
+          {allUnclear ? 'No face could be compared' : 'No match found'}
+        </h2>
+        {again}
+      </div>
+      {allUnclear ? (
+        <div className="flex max-w-[60ch] flex-col gap-3">
+          <p className="text-large text-quiet">
+            {scan.faces_unclear === 1 ? 'The only face' : `All ${formatCount(scan.faces_unclear)} faces`} in {where}{' '}
+            {scan.faces_unclear === 1 ? 'was' : 'were'} too unclear to compare, so nobody was compared with the person
+            you’re looking for.
+          </p>
+          {owner ? (
+            <Note tone="soft">
+              If faces in this video look clear to you, “Minimum face quality” may be set too high. It is in{' '}
+              <Link to="/settings/matching" className="font-semibold underline">
+                Settings, Matching
+              </Link>
+              , under Advanced.
+            </Note>
+          ) : (
+            <p className="text-quiet">If faces in this video look clear to you, ask an owner to check the face quality setting.</p>
+          )}
+        </div>
+      ) : noneCompared ? (
+        <p className="max-w-[52ch] text-large text-quiet">No faces were found in {where}.</p>
+      ) : (
+        <>
+          {scan.result!.best_score !== null && (
+            <p className="text-subheading">
+              Closest: {scoreTexts(scan.result!.best_score, scan.result!.threshold).score},{' '}
+              {scoreTexts(scan.result!.best_score, scan.result!.threshold).needed} needed
+            </p>
+          )}
+          <p className="max-w-[52ch] text-large text-quiet">
+            No face in {where} was close enough. They may still have been there if their face was turned away, covered
+            or too small.
+          </p>
+        </>
+      )}
+      <Disclosure summary="More details">
+        <SearchNumbers scan={scan} />
+      </Disclosure>
+    </>
+  )
+}

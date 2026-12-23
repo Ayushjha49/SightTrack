@@ -1,0 +1,67 @@
+# date: 2026-12-19T20:59:05
+# git_commit: 86f1b12
+# command: eval/experiments/e10_survface.py
+# config: configs/default.yaml
+# device: auto · sample_fps: 5.0
+# part: test · target_fpir: 0.01
+model,rank,identification_rate
+arcface_r50,1,0.1089
+arcface_r50,2,0.1426
+arcface_r50,3,0.1642
+arcface_r50,4,0.1811
+arcface_r50,5,0.1948
+arcface_r50,6,0.2051
+arcface_r50,7,0.2151
+arcface_r50,8,0.2236
+arcface_r50,9,0.232
+arcface_r50,10,0.2389
+arcface_r50,11,0.245
+arcface_r50,12,0.2508
+arcface_r50,13,0.2567
+arcface_r50,14,0.2619
+arcface_r50,15,0.2672
+arcface_r50,16,0.272
+arcface_r50,17,0.2766
+arcface_r50,18,0.2815
+arcface_r50,19,0.2853
+arcface_r50,20,0.2891
+sface,1,0.0493
+sface,2,0.0718
+sface,3,0.087
+sface,4,0.0995
+sface,5,0.1099
+sface,6,0.1186
+sface,7,0.1265
+sface,8,0.1345
+sface,9,0.1413
+sface,10,0.1483
+sface,11,0.1543
+sface,12,0.1597
+sface,13,0.1649
+sface,14,0.1698
+sface,15,0.1746
+sface,16,0.1797
+sface,17,0.1841
+sface,18,0.1886
+sface,19,0.1925
+sface,20,0.1968
+adaface_ir101,1,0.1041
+adaface_ir101,2,0.1323
+adaface_ir101,3,0.151
+adaface_ir101,4,0.1645
+adaface_ir101,5,0.1756
+adaface_ir101,6,0.1854
+adaface_ir101,7,0.1935
+adaface_ir101,8,0.2016
+adaface_ir101,9,0.2087
+adaface_ir101,10,0.2146
+adaface_ir101,11,0.2202
+adaface_ir101,12,0.2256
+adaface_ir101,13,0.2306
+adaface_ir101,14,0.2355
+adaface_ir101,15,0.2399
+adaface_ir101,16,0.2436
+adaface_ir101,17,0.2478
+adaface_ir101,18,0.2519
+adaface_ir101,19,0.2555
+adaface_ir101,20,0.2595

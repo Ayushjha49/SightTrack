@@ -1,0 +1,27 @@
+# date: 2026-12-19T21:06:40
+# git_commit: 86f1b12
+# command: eval/experiments/e12_survface_operating.py
+# config: configs/default.yaml
+# device: auto · sample_fps: 5.0
+# part: test · target_fpir: 0.01
+model,face_height,share_of_probes,rank1,tpir1_at_fpir0.01,tpir1_at_fpir0.1
+arcface_r50,0-16,0.229,0.4387,0.0368,0.1466
+arcface_r50,16-24,0.096,0.1665,0.0094,0.04
+arcface_r50,24-32,0.508,0.2368,0.0037,0.0258
+arcface_r50,32-,0.167,0.287,0.0032,0.0236
+sface,0-16,0.229,0.3031,0.0529,0.1421
+sface,16-24,0.096,0.1324,0.0093,0.0338
+sface,24-32,0.508,0.1471,0.0028,0.0266
+sface,32-,0.167,0.1909,0.0028,0.0313
+adaface_ir101,0-16,0.229,0.3851,0.0172,0.1459
+adaface_ir101,16-24,0.096,0.1464,0.0016,0.0303
+adaface_ir101,24-32,0.508,0.2145,0.0018,0.0199
+adaface_ir101,32-,0.167,0.2668,0.0004,0.0149
+arcface_r50+adaface_ir101,0-16,0.229,0.4247,0.0407,0.1774
+arcface_r50+adaface_ir101,16-24,0.096,0.1686,0.008,0.0403
+arcface_r50+adaface_ir101,24-32,0.508,0.2471,0.0034,0.0281
+arcface_r50+adaface_ir101,32-,0.167,0.2988,0.0028,0.0232
+arcface_r50+sface+adaface_ir101,0-16,0.229,0.4273,0.0673,0.1929
+arcface_r50+sface+adaface_ir101,16-24,0.096,0.1668,0.0148,0.0478
+arcface_r50+sface+adaface_ir101,24-32,0.508,0.2422,0.0043,0.0342
+arcface_r50+sface+adaface_ir101,32-,0.167,0.2941,0.0029,0.031
