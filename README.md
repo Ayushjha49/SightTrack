@@ -210,7 +210,10 @@ attendance mode. It has no results yet.
 
 - **The cameras.** This computer's camera starts only when an owner turns it on. It turns off
   again a minute after nobody has SightTrack open, unless an owner chooses to keep it watching.
-  Live video is never recorded, and faces that match nobody are never stored.
+  Live video is never recorded. For people who match nobody, no face data and no separate face
+  picture is kept. But each sighting also saves a wide picture of the scene, so other people
+  nearby can be in it until its pictures are deleted. A video an owner adds holds everyone in
+  it, until the owner deletes it.
 - **How long sighting pictures are kept**, then deleted by an automatic check when the server
   starts and every 10 minutes while it runs:
   - "It's them": 7 days after the answer. Owners can choose 1, 7 or 30 days.

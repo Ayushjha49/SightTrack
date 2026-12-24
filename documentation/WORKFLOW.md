@@ -266,7 +266,8 @@ database is a numbered upgrade step, tested from the version before.
 | Data | Kept? | Lifetime |
 |---|---|---|
 | Live video | **Never stored** | — |
-| Live faces that match nobody | **Discarded** at once | — |
+| Live faces that match nobody | No face data or face picture kept, but they can be in a sighting's wide picture | until that sighting's pictures are deleted |
+| Recorded videos an owner adds | Yes, with everyone in them | until an owner deletes the video |
 | Sighting pictures (best face, one frame) | Yes | 7 days after "It's them" (owners choose 1, 7 or 30); 1 day after "Someone else"; 30 days if not answered or "Not sure", never without 3 days' notice |
 | Sighting text | Yes | until an owner discards the sighting |
 | Quick look photo | Yes | until it is stopped, unless saved as a person |
