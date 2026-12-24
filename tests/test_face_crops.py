@@ -6,6 +6,7 @@ No face models are loaded. The stand-in detector finds each red square in a phot
 
 from __future__ import annotations
 
+import os
 import struct
 import threading
 from pathlib import Path
@@ -296,6 +297,9 @@ def test_a_removed_person_has_no_crop(page, being_made):
 @pytest.mark.parametrize("being_made", [False, True])
 def test_a_quick_look_is_cropped_until_it_ends(page, being_made):
     photo = draw(page.rt.data_dir / "quickscans" / "QS-1.jpg")
+    # On Linux a file's time can be about 1 ms behind time.time(), so set it clearly later:
+    # the clean-up at startup deletes older ones.
+    os.utime(photo, (page.rt.started_at + 60, page.rt.started_at + 60))
     page.rt.quick_scans["QS-1"] = QuickScan("QS-1", template("QS-1"), photo, 0.7, "", "asha")
     page.rt.watchlist.arm(template("QS-1"))
     url = "/api/quickscans/QS-1/face.jpg"
