@@ -134,7 +134,7 @@ export function DeskFaces({
       <PictureBox
         picture={saved}
         missing={savedState.missing}
-        fill={saved.whole === null}
+        fill={saved.whole === null && !saved.uncut}
         onMissing={saved.whole === null ? savedState.onMissing : onNoCrop}
         className={box}
       />

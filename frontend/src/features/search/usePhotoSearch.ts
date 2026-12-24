@@ -39,19 +39,6 @@ export function usePhotoSearch() {
     if (key) void api.cancelPhotoUpload(key)
   }, [])
 
-  // Leaving the page, or closing the browser tab.
-  useEffect(() => {
-    const leave = () => {
-      forget()
-      setSearch(null) // if the page comes back from the browser's history, start again
-    }
-    window.addEventListener('pagehide', leave)
-    return () => {
-      window.removeEventListener('pagehide', leave)
-      forget()
-    }
-  }, [forget])
-
   // The photo's results go with it.
   const { scanId, templateId } = state.search
   const scanTemplate = scanId ? state.scans[scanId]?.template_id : undefined
@@ -62,6 +49,28 @@ export function usePhotoSearch() {
     },
     [actions, templateId, scanTemplate],
   )
+
+  // Leaving the page, or closing the browser tab.
+  const clearLatest = useRef(clearSearch)
+  useEffect(() => {
+    clearLatest.current = clearSearch
+  })
+  useEffect(() => {
+    const leave = () => {
+      const id = current.current
+      forget()
+      clearLatest.current(id)
+    }
+    const hide = () => {
+      leave()
+      setSearch(null) // if the page comes back from the browser's history, start again
+    }
+    window.addEventListener('pagehide', hide)
+    return () => {
+      window.removeEventListener('pagehide', hide)
+      leave()
+    }
+  }, [forget])
 
   const give = async (file: File) => {
     setProblem('')

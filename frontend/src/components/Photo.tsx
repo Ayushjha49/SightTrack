@@ -14,6 +14,7 @@ export function Photo({
   className,
   whole,
   onMissing,
+  lazy,
 }: {
   src: string | null | undefined
   /** For a photo cropped around its face: the whole photo, when there is no crop. */
@@ -24,6 +25,8 @@ export function Photo({
   whole?: boolean
   /** Told which address couldn't be loaded. */
   onMissing?: (src: string) => void
+  /** Load it only when it is about to be seen, in a long list. */
+  lazy?: boolean
 }) {
   const [failed, setFailed] = useState<string | null>(null)
   const src = wanted && (failed === null || (failed !== wanted && failed !== instead)) ? wanted : instead
@@ -32,6 +35,7 @@ export function Photo({
     <img
       src={src}
       alt={alt}
+      loading={lazy ? 'lazy' : undefined}
       onError={() => {
         setFailed(src)
         onMissing?.(src)

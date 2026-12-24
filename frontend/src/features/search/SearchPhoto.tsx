@@ -21,7 +21,7 @@ export function SearchPhoto({ photoSearch }: { photoSearch: ReturnType<typeof us
       ) : (
         <>
           {/* The photo at its own shape; the outlines show the faces found, nothing covers them. */}
-          <div className="relative w-full overflow-hidden rounded-photo bg-second" style={{ aspectRatio: `${search.width} / ${search.height}` }}>
+          <div className="relative w-full max-w-[360px] overflow-hidden rounded-photo bg-second" style={{ aspectRatio: `${search.width} / ${search.height}` }}>
             <img src={media.searchPhoto(search.id)} alt="Your photo" className="absolute inset-0 h-full w-full object-contain" />
             {search.faces.map((face, i) => {
               const [x1, y1, x2, y2] = face.bbox

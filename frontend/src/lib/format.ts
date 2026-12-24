@@ -81,12 +81,17 @@ export function fullDateTime(iso: string | null | undefined): string {
   return `${date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}, ${date.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true })}`
 }
 
-/** "12 seconds", "under a second", "2 minutes 5 seconds". */
+/** "12 seconds", "under a second", "2 minutes 5 seconds", "1 hour 5 minutes". */
 export function durationWords(seconds: number): string {
   const s = Math.round(seconds)
   if (s < 1) return 'under a second'
   if (s < 60) return `${s} second${s === 1 ? '' : 's'}`
   const m = Math.floor(s / 60)
+  if (m >= 60) {
+    const h = Math.floor(m / 60)
+    const over = m % 60 ? ` ${m % 60} minute${m % 60 === 1 ? '' : 's'}` : ''
+    return `${h} hour${h === 1 ? '' : 's'}${over}`
+  }
   const rest = s % 60
   const minutes = `${m} minute${m === 1 ? '' : 's'}`
   return rest ? `${minutes} ${rest} second${rest === 1 ? '' : 's'}` : minutes

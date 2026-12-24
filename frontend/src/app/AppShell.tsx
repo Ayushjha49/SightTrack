@@ -25,7 +25,7 @@ export function AppShell() {
   // Review shows new sightings in its own queue, where nothing on the page moves.
   const review = pathname === '/'
   const history = pathname.startsWith('/history')
-  const gap = review || history ? 'gap-2.5 md:gap-4' : 'gap-[26px]'
+  const gap = review || history || pathname === '/search' ? 'gap-2.5 md:gap-4' : 'gap-[26px]'
   return (
     <div className={cn('mx-auto flex min-h-screen max-w-[1440px] flex-col px-4 pt-[14px] pb-28 md:px-10 md:pt-5', history ? 'md:pb-4' : 'md:pb-10', gap)}>
       <TopBar />

@@ -14,6 +14,8 @@ export interface Picture {
 export interface SavedPicture extends Picture {
   /** Only when `src` is cropped around the face: the whole photo it comes from. */
   whole: string | null
+  /** Show it whole, even when filling its box would cut off only a little. */
+  uncut?: boolean
 }
 
 export interface SightingPictures {
