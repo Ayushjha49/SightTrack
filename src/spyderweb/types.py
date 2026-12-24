@@ -74,7 +74,8 @@ class SearchResult:
     target_fpir: float
     faces_searched: int
     best_score: float | None = None  # closest face overall, even when below threshold
-    candidates: list[TrackCandidate] = field(default_factory=list)
+    candidates: list[TrackCandidate] = field(default_factory=list)  # every match, best first
+    limit: int = 20  # how many appearances are shown at first (matching.top_r)
 
     @property
     def is_no_match(self) -> bool:

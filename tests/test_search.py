@@ -80,12 +80,44 @@ def test_searches_across_several_videos(subject):
     assert [c.source_id for c in result.candidates] == ["b.mp4", "a.mp4"]
 
 
-def test_top_r_limits_candidates(subject):
+def test_top_r_limits_the_appearances_shown_never_the_matches(subject):
+    # Five people far apart: five appearances, every match kept, the 3 best shown first.
     index = FaceIndex()
     for track in range(5):
-        add(index, near(subject.vector, 0.5), track=track, frame=track)
+        add(
+            index,
+            near(subject.vector, 0.4 + track / 50),
+            track=track,
+            frame=track,
+            time_s=track * 10,
+        )
     result = search_tracks([index], subject, threshold=0.36, top_r=3, target_fpir=0.01)
-    assert len(result.candidates) == 3
+
+    appearances = group_appearances(result.candidates)
+    assert len(result.candidates) == 5 and result.limit == 3
+    assert [a.start_s for a in appearances[: result.limit]] == [40.0, 30.0, 20.0]
+    assert outcome_summary(result).startswith("5 appearance(s)")  # the log counts all five
+
+
+def test_a_long_appearance_never_hides_a_later_one(subject):
+    # 24 short matches close together, then over 5 s later one weaker match. With room for
+    # 20, the first 24 used to take every place and the weaker one never showed.
+    index = FaceIndex()
+    for track in range(24):
+        start = track * 0.5
+        add(index, near(subject.vector, 0.6), track=track, frame=track * 2, time_s=start)
+        add(index, near(subject.vector, 0.55), track=track, frame=track * 2 + 1, time_s=start + 0.3)
+    add(index, near(subject.vector, 0.42), track=99, frame=200, time_s=11.8 + 5.2)
+
+    result = search_tracks([index], subject, threshold=0.36, top_r=20, target_fpir=0.01)
+
+    appearances = group_appearances(result.candidates)
+    assert len(appearances) == 2
+    first, later = appearances
+    assert (first.start_s, first.end_s, len(first.members)) == (0.0, 11.8, 24)
+    assert (later.start_s, later.end_s, len(later.members)) == (17.0, 17.0, 1)
+    assert later.best.track_id == 99
+    assert outcome_summary(result).startswith("2 appearance(s)")
 
 
 def test_index_save_and_load_round_trip(tmp_path, subject):

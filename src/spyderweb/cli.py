@@ -447,21 +447,32 @@ def _print_result(result: SearchResult, label: str) -> None:
         )
         return
 
-    count = len(result.candidates)
+    from spyderweb.retrieval.search import group_appearances
+
+    appearances = group_appearances(result.candidates)
+    shown = appearances[: result.limit]
+    count = len(appearances)
     console.print(
-        f"\n[bold yellow]⚠ {count} CANDIDATE SIGHTING(S) — UNVERIFIED[/bold yellow] "
+        f"\n[bold yellow]⚠ {count} POSSIBLE SIGHTING(S) — UNVERIFIED[/bold yellow] "
         f"for {label} · threshold {result.threshold:.2f}"
     )
-    table = Table("Rank", "Similarity", "Video", "Time", "Track", "Quality")
-    for c in result.candidates:
-        minutes, seconds = divmod(c.best_timestamp_s, 60)
+    if count > len(shown):
+        console.print(f"Showing the {len(shown)} closest of {count} possible sightings.")
+
+    def clock(seconds: float) -> str:
+        minutes, rest = divmod(seconds, 60)
+        return f"{int(minutes):02d}:{rest:04.1f}"
+
+    table = Table("Rank", "Similarity", "Video", "From", "To", "Pictures", "Quality")
+    for number, a in enumerate(shown, start=1):
         table.add_row(
-            str(c.rank),
-            f"{c.score:.2f}",
-            c.source_id,
-            f"{int(minutes):02d}:{seconds:04.1f}",
-            f"#{c.track_id}",
-            f"{c.quality:.0%}",
+            str(number),
+            f"{a.best.score:.2f}",
+            a.source_id,
+            clock(a.start_s),
+            clock(a.end_s),
+            str(len(a.members)),
+            f"{a.best.quality:.0%}",
         )
     console.print(table)
     console.print(

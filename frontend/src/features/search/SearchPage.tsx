@@ -324,21 +324,31 @@ function spanWords(a: Appearance): string {
   return from === to ? from : `${from} to ${to}`
 }
 
+/** The pictures of one possible sighting are opened this many at a time. */
+const PICTURE_STEP = 60
+
 function Results({ scan, again }: { scan: Scan; again: ReactNode }) {
   const videos = useVideoNames()
   const result = scan.result!
   const { candidates, appearances } = result
   const byRank = new Map(candidates.map((c) => [c.rank, c]))
-  const [open, setOpen] = useState<ReadonlySet<number>>(new Set())
+  // The closest `limit` at first, best score first; "Show more" adds as many again.
+  const step = Math.max(1, result.limit)
+  const [showing, setShowing] = useState(step)
+  const shown = appearances.slice(0, showing)
+  const hidden = appearances.length - shown.length
+  // For each opened possible sighting (by its best picture): how many of its pictures show.
+  const [open, setOpen] = useState<ReadonlyMap<number, number>>(new Map())
   const videoKeys = [...new Set(appearances.map((a) => a.video))]
   const severalVideos = videoKeys.length > 1
   const inVideo = (video: string) => (severalVideos ? `, ${videos.one(video)}` : '')
   // The search's own match level: the one this search was decided with.
   const score = (value: number) => scoreTexts(value, result.threshold).score
-  const toggle = (key: number) =>
+  const showPictures = (key: number, count: number | null) =>
     setOpen((now) => {
-      const next = new Set(now)
-      if (!next.delete(key)) next.add(key)
+      const next = new Map(now)
+      if (count === null) next.delete(key)
+      else next.set(key, count)
       return next
     })
   return (
@@ -348,13 +358,17 @@ function Results({ scan, again }: { scan: Scan; again: ReactNode }) {
           <h2 className="text-[30px] leading-[1.15] font-medium tracking-[-0.035em]">
             {countWord(appearances.length)} possible {plural(appearances.length, 'sighting', 'sightings')}
           </h2>
-          <p className="mt-1.5 text-quiet">{videos.many(videoKeys)}. Check each one before you rely on it.</p>
+          <p className="mt-1.5 text-quiet">
+            {videos.many(videoKeys)}.{hidden > 0 && ` Showing the ${formatCount(shown.length)} closest.`} Check each
+            one before you rely on it.
+          </p>
         </div>
         {again}
       </div>
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-x-2.5 gap-y-4">
-        {appearances.map((a, i) => {
-          const isOpen = open.has(a.best_rank)
+        {shown.map((a, i) => {
+          const picturesShown = open.get(a.best_rank) ?? 0
+          const isOpen = picturesShown > 0
           const allId = `${scan.id}-appearance-${a.best_rank}`
           return (
             <Fragment key={a.best_rank}>
@@ -380,7 +394,7 @@ function Results({ scan, again }: { scan: Scan; again: ReactNode }) {
                     className="-ml-1.5 justify-start self-start"
                     aria-expanded={isOpen}
                     aria-controls={allId}
-                    onClick={() => toggle(a.best_rank)}
+                    onClick={() => showPictures(a.best_rank, isOpen ? null : PICTURE_STEP)}
                   >
                     {isOpen ? 'Hide the pictures' : `Show all ${formatCount(a.ranks.length)} pictures`}
                   </Button>
@@ -396,7 +410,7 @@ function Results({ scan, again }: { scan: Scan; again: ReactNode }) {
                     <p className="text-quiet">In time order. Check each one: someone else could be among them.</p>
                   </div>
                   <ul className="grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-2.5">
-                    {a.ranks.map((rank) => {
+                    {a.ranks.slice(0, picturesShown).map((rank) => {
                       const c = byRank.get(rank)
                       if (!c) return null
                       return (
@@ -412,16 +426,39 @@ function Results({ scan, again }: { scan: Scan; again: ReactNode }) {
                       )
                     })}
                   </ul>
+                  {picturesShown < a.ranks.length && (
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <p className="text-quiet">
+                        Showing {formatCount(picturesShown)} of {formatCount(a.ranks.length)} pictures.
+                      </p>
+                      <Button
+                        variant="text"
+                        size="small"
+                        className="-ml-1.5"
+                        onClick={() => showPictures(a.best_rank, picturesShown + PICTURE_STEP)}
+                      >
+                        Show {formatCount(Math.min(PICTURE_STEP, a.ranks.length - picturesShown))} more
+                      </Button>
+                    </div>
+                  )}
                 </li>
               )}
             </Fragment>
           )
         })}
       </ul>
+      {hidden > 0 && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <p className="text-large">
+            Showing the {formatCount(shown.length)} closest of {formatCount(appearances.length)} possible sightings.
+          </p>
+          <Button onClick={() => setShowing((n) => n + step)}>Show more</Button>
+        </div>
+      )}
       <Disclosure summary="More details">
         <div className="flex flex-col gap-6">
-          {videoKeys.map((key) => (
-            <Timeline key={key} name={videos.one(key)} appearances={appearances} video={key} />
+          {[...new Set(shown.map((a) => a.video))].map((key) => (
+            <Timeline key={key} name={videos.one(key)} appearances={shown} video={key} />
           ))}
           <div className="overflow-x-auto">
             <table className="w-full min-w-[520px] text-left">
@@ -435,7 +472,7 @@ function Results({ scan, again }: { scan: Scan; again: ReactNode }) {
                 </tr>
               </thead>
               <tbody>
-                {appearances.flatMap((a, i) =>
+                {shown.flatMap((a, i) =>
                   a.ranks.map((rank) => {
                     const c = byRank.get(rank)
                     if (!c) return null

@@ -20,9 +20,11 @@ def search_tracks(
     top_r: int,
     target_fpir: float,
 ) -> SearchResult:
-    """Rank tracks by their best-matching face; keep those at or above the threshold.
+    """Rank tracks by their best-matching face; keep every one at or above the threshold.
 
-    Every face is scored (exact search) so each track's best frame is found.
+    Every face is scored (exact search) so each track's best frame is found. All matches
+    are grouped into appearances first; `top_r` then limits the appearances shown at first
+    (best score first), never the matches inside one, so none is ever dropped.
     `best_score` is reported even when nothing passes, for the no-match screen.
     """
     best: dict[tuple[str, int], tuple[float, FaceRecord]] = {}
@@ -36,7 +38,7 @@ def search_tracks(
             span[key] = (min(first, record.timestamp_s), max(last, record.timestamp_s))
 
     ranked = sorted(best.values(), key=lambda item: item[0], reverse=True)
-    passing = [(s, r) for s, r in ranked if s >= threshold][:top_r]
+    passing = [(s, r) for s, r in ranked if s >= threshold]
 
     return SearchResult(
         search_id=uuid.uuid4().hex[:12],
@@ -61,6 +63,7 @@ def search_tracks(
             )
             for rank, (s, r) in enumerate(passing, start=1)
         ],
+        limit=top_r,
     )
 
 
@@ -107,7 +110,7 @@ def percent(score: float) -> str:
 
 
 def outcome_summary(result: SearchResult) -> str:
-    """One line for the activity log. Counts appearances, not matches."""
+    """One line for the activity log. Counts every appearance, also those not shown at first."""
     if result.candidates and result.best_score is not None:
         count = len(group_appearances(result.candidates))
         return f"{count} appearance(s) · best {percent(result.best_score)}"

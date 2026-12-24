@@ -166,6 +166,7 @@ def test_operator_journey_enrol_scan_live_alert_decide(client, tmp_path):
     assert candidates and candidates[0]["score"] > done["result"]["threshold"]
     # A 2 s clip of one person: one appearance, holding every match, with the best picture.
     [appearance] = done["result"]["appearances"]
+    assert done["result"]["limit"] == 20  # appearances shown at first; every match is sent
     assert sorted(appearance["ranks"]) == [c["rank"] for c in candidates]
     assert appearance["best_rank"] == 1 and appearance["score"] == candidates[0]["score"]
     assert 0 <= appearance["start_s"] <= appearance["end_s"] <= 2.1

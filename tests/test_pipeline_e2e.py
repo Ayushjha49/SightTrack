@@ -93,7 +93,7 @@ def test_enrol_then_find_in_one_video_and_not_the_other(tmp_path: Path, config: 
     assert "SUB-0001" in out
 
     found = run("scan", str(with_subject), "--subject", "SUB-0001", "--config", str(config))
-    assert "1 CANDIDATE SIGHTING" in found
+    assert "1 POSSIBLE SIGHTING" in found
 
     absent = run("scan", str(without_subject), "--subject", "SUB-0001", "--config", str(config))
     assert "NO MATCH FOUND" in absent

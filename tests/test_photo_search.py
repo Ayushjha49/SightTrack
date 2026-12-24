@@ -144,7 +144,7 @@ def quick_search(monkeypatch):
         runtime_module, "load_or_index", lambda *a, **k: ([], SimpleNamespace(faces_rejected=0))
     )
     result = SimpleNamespace(
-        threshold=0.36, target_fpir=0.01, faces_searched=0, best_score=0.0, candidates=[]
+        threshold=0.36, target_fpir=0.01, faces_searched=0, best_score=0.0, candidates=[], limit=20
     )
     monkeypatch.setattr(runtime_module, "search_tracks", lambda *a, **k: result)
     monkeypatch.setattr(runtime_module, "outcome_summary", lambda r: "no likely match")
@@ -525,7 +525,7 @@ def test_a_search_where_every_face_was_unclear_says_so(client, tmp_path, monkeyp
         runtime_module, "load_or_index", lambda *a, **k: ([], SimpleNamespace(faces_rejected=9))
     )
     result = SimpleNamespace(
-        threshold=0.36, target_fpir=0.01, faces_searched=0, best_score=None, candidates=[]
+        threshold=0.36, target_fpir=0.01, faces_searched=0, best_score=None, candidates=[], limit=20
     )
     monkeypatch.setattr(runtime_module, "search_tracks", lambda *a, **k: result)
     monkeypatch.setattr(runtime_module, "video_info", lambda p: SimpleNamespace(duration_s=10.0))

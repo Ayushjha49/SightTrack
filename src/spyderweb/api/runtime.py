@@ -938,6 +938,7 @@ class Runtime:
                 "target_fpir": result.target_fpir,
                 "faces_searched": result.faces_searched,
                 "best_score": result.best_score,
+                "limit": result.limit,  # appearances shown at first; the rest on "Show more"
                 "candidates": [
                     {
                         "rank": c.rank,
@@ -951,6 +952,7 @@ class Runtime:
                     for c in result.candidates
                 ],
                 # One card each: matches in a video less than 5 s apart, best score first.
+                # All of them: the page shows `limit` at first.
                 "appearances": [
                     {
                         "video": a.source_id,

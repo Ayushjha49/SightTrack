@@ -213,7 +213,8 @@ export interface Scan {
     faces_searched: number
     best_score: number | null
     candidates: Candidate[]
-    appearances: Appearance[] // best score first
+    appearances: Appearance[] // all of them, best score first
+    limit: number // how many appearances are shown at first; "Show more" adds as many again
   } | null
 }
 
