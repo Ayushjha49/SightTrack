@@ -291,6 +291,8 @@ def test_quick_scan_files_are_removed_only_at_server_startup(tmp_path):
 
     current = folder / "QS-NEW001.jpg"  # made by this server after it started
     current.write_bytes(b"photo")
+    # On Linux a file's time can be about 1 ms behind time.time(), so set it clearly later.
+    os.utime(current, (runtime.started_at + 60, runtime.started_at + 60))
     runtime.run_cleanup(startup=True)
     assert not leftover.exists()
     assert current.exists()
