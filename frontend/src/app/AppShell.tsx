@@ -10,26 +10,29 @@ import { cn } from '../lib/cn'
 import { useIsOwner, useStore } from '../state/context'
 
 const MAIN_LINKS = [
-  { to: '/', label: 'Today' },
-  { to: '/sightings', label: 'Sightings' },
+  { to: '/', label: 'Review' },
+  { to: '/history', label: 'History' },
   { to: '/people', label: 'People' },
   { to: '/cameras', label: 'Cameras' },
   { to: '/search', label: 'Search' },
   { to: '/settings', label: 'Settings' },
 ]
 
-const PHONE_BAR = ['/', '/sightings', '/people', '/cameras', '/search']
+const PHONE_BAR = ['/', '/history', '/people', '/cameras', '/search']
 
 export function AppShell() {
-  // Today shows new sightings in its own queue, where nothing on the page moves.
-  const today = useLocation().pathname === '/'
+  const { pathname } = useLocation()
+  // Review shows new sightings in its own queue, where nothing on the page moves.
+  const review = pathname === '/'
+  const history = pathname.startsWith('/history')
+  const gap = review || history ? 'gap-2.5 md:gap-4' : 'gap-[26px]'
   return (
-    <div className={cn('mx-auto flex min-h-screen max-w-[1440px] flex-col px-4 pt-[14px] pb-28 md:px-10 md:pt-5 md:pb-10', today ? 'gap-2.5 md:gap-4' : 'gap-[26px]')}>
+    <div className={cn('mx-auto flex min-h-screen max-w-[1440px] flex-col px-4 pt-[14px] pb-28 md:px-10 md:pt-5', history ? 'md:pb-4' : 'md:pb-10', gap)}>
       <TopBar />
       <CameraOnBar />
       <ConnectionNote />
-      {!today && <NewSightingsBar />}
-      <main className={cn('flex min-w-0 flex-1 flex-col', today ? 'gap-2.5 md:gap-4' : 'gap-[26px]')}>
+      {!review && <NewSightingsBar />}
+      <main className={cn('flex min-w-0 flex-1 flex-col', gap)}>
         <Outlet />
       </main>
       <PhoneBar />

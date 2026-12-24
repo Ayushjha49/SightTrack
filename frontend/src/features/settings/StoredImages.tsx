@@ -55,8 +55,8 @@ export function StoredImages({
           <div className="flex flex-col gap-1 py-3">
             <dt className="font-semibold">Never answered</dt>
             <dd className="text-quiet">
-              {days(system.unanswered_days)} after the sighting. For the last {days(system.warning_days)}, Today and the
-              sighting say when its pictures will be deleted. It then leaves To check as “Not answered”.
+              {days(system.unanswered_days)} after the sighting. For the last {days(system.warning_days)}, Review and
+              the sighting say when its pictures will be deleted. It then leaves To check as “Not answered”.
             </dd>
           </div>
         </dl>

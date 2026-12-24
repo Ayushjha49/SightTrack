@@ -24,10 +24,10 @@ export function NewSightingsBar() {
 
   const checkNow = () => {
     if (one) {
-      navigate(`/sightings/${fresh[0].id}`)
+      navigate(`/history/${fresh[0].id}`)
     } else {
       actions.dismissNewSightings()
-      navigate(`/sightings/${fresh[fresh.length - 1].id}?show=to-check`)
+      navigate(`/history/${fresh[fresh.length - 1].id}?show=to-check`)
     }
   }
 

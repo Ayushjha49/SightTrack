@@ -304,7 +304,7 @@ export interface BackupStatus {
   last_success: { at: string; file: string; size: number } | null
   last_failure: { at: string; reason: string } | null
   running: boolean
-  /** Shown to owners on Today: the last backup failed, or none worked for 3 days. */
+  /** Shown to owners on Review: the last backup failed, or none worked for 3 days. */
   warning: string | null
   files: { name: string; size: number; made_at: string }[]
   keep: number

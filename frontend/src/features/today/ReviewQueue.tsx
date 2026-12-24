@@ -1,11 +1,10 @@
-import { useEffect, useRef } from 'react'
-
 import { media } from '../../api/client'
 import type { Alert } from '../../api/types'
 import { Photo } from '../../components/Photo'
 import { useScoreNumber } from '../../components/useScore'
 import { cn } from '../../lib/cn'
 import { isToday, shortDate, timeOfDay, whenLabel } from '../../lib/format'
+import { useKeepInSight } from '../../lib/useKeepInSight'
 import { useStore } from '../../state/context'
 import { subjectById } from '../../state/selectors'
 import { deletionWarning, shortDeletionWarning, sightingName } from '../sightings/words'
@@ -26,19 +25,7 @@ export function ReviewQueue({
 }) {
   const { state } = useStore()
   const score = useScoreNumber()
-  const list = useRef<HTMLUListElement>(null)
-
-  // Keep the open one in sight, moving only the list and never the page.
-  useEffect(() => {
-    const box = list.current
-    const row = box?.querySelector<HTMLElement>('[aria-current]')
-    if (!box || !row) return
-    const [b, r] = [box.getBoundingClientRect(), row.getBoundingClientRect()]
-    if (r.top < b.top) box.scrollTop -= b.top - r.top
-    else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom
-    if (r.left < b.left) box.scrollLeft -= b.left - r.left
-    else if (r.right > b.right) box.scrollLeft += r.right - b.right
-  }, [shownId])
+  const list = useKeepInSight<HTMLUListElement>(shownId)
 
   return (
     <section aria-labelledby="to-check" className="flex min-h-0 min-w-0 flex-col rounded-card bg-card p-2.5 md:max-lg:col-span-2">

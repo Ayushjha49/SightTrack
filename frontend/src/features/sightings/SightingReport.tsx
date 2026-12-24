@@ -96,7 +96,7 @@ export function SightingReport() {
     return (
       <main className="mx-auto flex max-w-[720px] flex-col gap-4 p-6">
         <p className="text-large">This sighting couldn’t be loaded{problem ? `: ${problem}` : '. Check that the server is running.'}</p>
-        <Link to={`/sightings/${alertId}`} className="font-semibold underline">
+        <Link to={`/history/${alertId}`} className="font-semibold underline">
           Back to the sighting
         </Link>
       </main>
@@ -123,7 +123,7 @@ export function SightingReport() {
   return (
     <div className="report min-h-screen bg-page print:bg-card">
       <div className="mx-auto flex max-w-[820px] flex-wrap items-center justify-between gap-3 px-4 pt-4 print:hidden">
-        <Link to={`/sightings/${alert.id}`} className="inline-flex min-h-[44px] items-center font-semibold">
+        <Link to={`/history/${alert.id}`} className="inline-flex min-h-[44px] items-center font-semibold">
           Back
         </Link>
         <div className="flex flex-wrap items-center gap-3">

@@ -59,7 +59,7 @@ export function QuickLook() {
                 <p className="text-quiet">
                   If a camera sees them, the sighting appears in{' '}
                   <Link to="/" className="underline">
-                    Today
+                    Review
                   </Link>{' '}
                   like any other.
                 </p>

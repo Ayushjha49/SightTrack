@@ -205,7 +205,7 @@ function useActions(dispatch: Dispatch<Action>, getState: () => AppState) {
       /** Put an answered sighting back in To check: only the answer shown, never a newer one. */
       undoAnswer: (shown: Alert) => changeAnswer(shown.id, () => api.undoAnswer(shown.id, shown.revision)),
 
-      /** The review desk on Today. */
+      /** The review desk. */
       review: {
         open: (id: string) => dispatch({ type: 'review', changes: { shownId: id, message: '' } }),
         next: () => dispatch({ type: 'reviewNext', order: queueOrder() }),

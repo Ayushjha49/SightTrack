@@ -156,7 +156,7 @@ function AddPerson({ fromQuickLook }: { fromQuickLook: boolean }) {
               </p>
               <div className="flex flex-wrap gap-2">
                 <ButtonLink to="/" variant="primary">
-                  Go to Today
+                  Go to Review
                 </ButtonLink>
                 <Button
                   onClick={() => {

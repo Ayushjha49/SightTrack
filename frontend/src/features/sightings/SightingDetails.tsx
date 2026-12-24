@@ -1,9 +1,7 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 
-import { media } from '../../api/client'
 import type { Alert } from '../../api/types'
-import { Photo } from '../../components/Photo'
 import { Details, Disclosure, Field, Tag, TextInput } from '../../components/ui'
 import { durationWords, formatPercent, fullDateTime } from '../../lib/format'
 import { modelLabel } from '../../lib/matching'
@@ -18,14 +16,11 @@ export function SightingDetails({
   note,
   onNote,
   className,
-  picture = true,
 }: {
   alert: Alert
   note: string
   onNote: (note: string) => void
   className?: string
-  /** The full camera picture; left out where it already shows on the page. */
-  picture?: boolean
 }) {
   const { state, actions, threshold } = useStore()
   const subject = subjectById(state, alert.subject_id)
@@ -41,19 +36,6 @@ export function SightingDetails({
   return (
     <Disclosure summary="More details" className={className}>
       <div className="flex flex-col gap-6">
-        {picture && (
-          <figure className="flex flex-col gap-2">
-            <div className="relative aspect-video overflow-hidden rounded-photo bg-second">
-              <Photo
-                src={media.alertFrame(alert.id, alert.updated_at)}
-                alt={`Full picture from ${alert.camera_name}`}
-                whole
-              />
-            </div>
-            <figcaption className="text-quiet">The full camera picture at the clearest moment.</figcaption>
-          </figure>
-        )}
-
         <div className="flex flex-col gap-3">
         <Details
           rows={[

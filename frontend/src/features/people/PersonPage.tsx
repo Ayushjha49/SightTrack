@@ -173,7 +173,7 @@ export function PersonPage() {
           <h2 className="text-subheading">Sightings</h2>
           <dl className="grid grid-cols-3 gap-2.5">
             {[
-              ['Confirmed', confirmed],
+              ['It’s them', confirmed],
               ['Someone else', rejected],
               ['To check', unchecked],
             ].map(([label, n]) => (
@@ -190,7 +190,7 @@ export function PersonPage() {
               {history.map((h) => (
                 <li key={h.id}>
                   <Link
-                    to={`/sightings/${h.id}`}
+                    to={`/history/${h.id}`}
                     className="mb-1 flex items-center gap-4 rounded-photo p-2.5 hover:bg-selected"
                   >
                     <span className="relative h-[78px] w-16 flex-none overflow-hidden rounded-chip bg-second">
@@ -227,7 +227,7 @@ export function PersonPage() {
         </p>
         {history.length > 0 && (
           <p className="mt-3">
-            Their {history.length === 1 ? 'sighting stays' : `${history.length} sightings stay`} in Sightings, without
+            Their {history.length === 1 ? 'sighting stays' : `${history.length} sightings stay`} in History, without
             their name. The activity log keeps a record that you removed them.
           </p>
         )}

@@ -4,42 +4,38 @@ import { Button } from '../../components/ui'
 import { cn } from '../../lib/cn'
 import type { Answer } from '../../state/review'
 
-const PLACES = {
-  column: 'flex flex-col gap-2',
-  row: 'flex flex-wrap items-center gap-2',
-  desk: 'grid grid-cols-2 gap-x-1.5 gap-y-1 md:grid-cols-1 md:gap-2',
-}
-
-/** "It's them" and "Someone else" look the same on purpose, so nothing leans towards a match. */
+/**
+ * Side by side on a phone, otherwise one under the other. "It's them" and "Someone else" look
+ * the same on purpose, so nothing leans towards a match.
+ */
 export function AnswerButtons({
-  layout,
+  keys,
   busy,
   notSure = true,
   onAnswer,
 }: {
-  /** desk: side by side on a phone, one under the other with their keys on larger screens. */
-  layout: keyof typeof PLACES
+  /** Show the keys that do the same (only Review has them). */
+  keys?: boolean
   busy: boolean
   notSure?: boolean
   onAnswer: (answer: Answer) => void
 }) {
-  const desk = layout === 'desk'
   const button = (answer: Answer, key: string, words: string) => (
     <Button
       variant={answer === 'escalated' ? 'quietText' : 'second'}
       disabled={busy}
       data-answer={answer}
-      aria-keyshortcuts={desk ? key : undefined}
+      aria-keyshortcuts={keys ? key : undefined}
       // The second click of a double click never answers the sighting that has just opened.
       onClick={(e) => e.detail < 2 && onAnswer(answer)}
-      className={cn('relative', desk && answer === 'escalated' && 'max-md:col-span-2', desk && 'max-md:px-2')}
+      className={cn('relative max-md:px-2', answer === 'escalated' && 'max-md:col-span-2')}
     >
       {words}
-      {desk && <KeyHint className="absolute right-3.5 max-lg:hidden">{key}</KeyHint>}
+      {keys && <KeyHint className="absolute right-3.5 max-lg:hidden">{key}</KeyHint>}
     </Button>
   )
   return (
-    <div className={PLACES[layout]}>
+    <div className="grid flex-none grid-cols-2 gap-x-1.5 gap-y-1 md:grid-cols-1 md:gap-2">
       {button('confirmed', '1', 'It’s them')}
       {button('rejected', '2', 'Someone else')}
       {notSure && button('escalated', '3', 'Not sure')}

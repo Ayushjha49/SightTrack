@@ -70,7 +70,7 @@ export interface AppState {
   /** Sightings raised while the app is open that nobody has opened or closed the bar for yet. */
   newSightings: string[]
   toast: { id: number; message: string } | null
-  /** The review desk on Today. Kept here so notes and Undo survive a change of page. */
+  /** The review desk. Kept here so notes and Undo survive a change of page. */
   review: ReviewState
 }
 

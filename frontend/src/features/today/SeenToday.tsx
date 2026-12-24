@@ -12,6 +12,7 @@ import { useStore } from '../../state/context'
 import { isPending, subjectById } from '../../state/selectors'
 import { DiscardSighting } from '../sightings/Discard'
 import { filterQuery, readFilters } from '../sightings/filters'
+import { markClass } from '../sightings/mark'
 import { savedPhoto, sightingName, statusTone, statusWords } from '../sightings/words'
 import { type DayScale, dayScale, placeOnLine } from './dayLine'
 
@@ -28,10 +29,10 @@ function todayKey(): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 }
 
-/** A Sightings address for today, with more choices. */
+/** A History address for today, with more choices. */
 function sightingsToday(changes: { person?: string; answer?: 'someone-else' }): string {
   const day = todayKey()
-  return `/sightings${filterQuery({ ...readFilters(new URLSearchParams()), ...changes, from: day, to: day })}`
+  return `/history${filterQuery({ ...readFilters(new URLSearchParams()), ...changes, from: day, to: day })}`
 }
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
@@ -145,23 +146,19 @@ function PersonRow({
   )
 }
 
-/** A sighting on the line: an orange diamond while it needs an answer, then a neutral dot. */
-const markClass = (pending: boolean) =>
-  pending ? 'h-3.5 w-3.5 rotate-45 border-2 border-ink bg-attention' : 'h-3.5 w-3.5 rounded-full bg-quiet'
-
 /** What the marks mean; only those on the lines now. The lines say it in words to screen readers. */
 function DayKey({ pending, answered }: { pending: boolean; answered: boolean }) {
   return (
     <p aria-hidden="true" className="flex flex-wrap gap-x-5 text-small text-quiet">
       {pending && (
         <span className="flex items-center gap-2">
-          <span className={markClass(true)} />
+          <span className={markClass({ status: 'unverified' })} />
           Not answered yet
         </span>
       )}
       {answered && (
         <span className="flex items-center gap-2">
-          <span className={markClass(false)} />
+          <span className={markClass({ status: 'confirmed' })} />
           Answered
         </span>
       )}
@@ -182,7 +179,7 @@ function DayLine({ alerts, scale, className }: { alerts: Alert[]; scale: DayScal
           <span
             key={a.id}
             style={{ left: `${placeOnLine(a, scale) * 100}%` }}
-            className={cn('absolute top-px -translate-x-1/2', markClass(isPending(a)))}
+            className={cn('absolute top-px -translate-x-1/2', markClass(a))}
           />
         ))}
       </span>
@@ -220,7 +217,7 @@ function PersonPictures({ person, name }: { person: PersonDay; name: string }) {
         {shown.map((alert) => (
           <li key={alert.id} className="flex min-w-0 flex-col">
             <Link
-              to={`/sightings/${alert.id}`}
+              to={`/history/${alert.id}`}
               aria-label={`Open the sighting of ${name} at ${timeOfDay(alert.raised_at)}, ${alert.camera_name}, ${score(alert.similarity)} similar, ${statusWords(alert)}`}
               className="relative block aspect-[4/5] overflow-hidden rounded-photo bg-second"
             >
@@ -237,7 +234,7 @@ function PersonPictures({ person, name }: { person: PersonDay; name: string }) {
       </ul>
       {more > 0 && (
         <ButtonLink to={sightingsToday({ person: person.subjectId })} size="small">
-          See all {formatCount(person.alerts.length)} in Sightings
+          See all {formatCount(person.alerts.length)} in History
         </ButtonLink>
       )}
     </div>

@@ -92,6 +92,7 @@ export function Switcher<T extends string>({
   value,
   onChange,
   wide,
+  compact,
   className,
 }: {
   label: string
@@ -100,6 +101,8 @@ export function Switcher<T extends string>({
   onChange: (value: T) => void
   /** Spread the options across the full width. */
   wide?: boolean
+  /** Less room beside the words, where the row is full. */
+  compact?: boolean
   className?: string
 }) {
   return (
@@ -122,7 +125,8 @@ export function Switcher<T extends string>({
             disabled={o.disabled}
             onClick={() => onChange(o.value)}
             className={cn(
-              'min-h-[44px] cursor-pointer rounded-[11px] px-5 font-semibold text-ink transition-colors disabled:cursor-not-allowed disabled:text-quiet',
+              'min-h-[44px] cursor-pointer rounded-[11px] font-semibold text-ink transition-colors disabled:cursor-not-allowed disabled:text-quiet',
+              compact ? 'px-3.5 lg:max-xl:px-2.5' : 'px-5',
               on ? 'bg-card' : 'bg-transparent hover:bg-card/60',
             )}
           >
@@ -269,14 +273,16 @@ export function Tag({ children }: { children: ReactNode }) {
 /** Label and value pairs, used under "More details" and "Advanced". */
 export function Details({ rows }: { rows: [ReactNode, ReactNode][] }) {
   return (
-    <dl className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-[minmax(140px,auto)_minmax(0,1fr)] sm:gap-y-2">
-      {rows.map(([term, value], i) => (
-        <div key={i} className="contents">
-          <dt className="text-quiet">{term}</dt>
-          <dd className="mb-2 min-w-0 [overflow-wrap:anywhere] sm:mb-0">{value}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className="@container">
+      <dl className="grid grid-cols-1 gap-x-6 gap-y-1 sm:@sm:grid-cols-[minmax(140px,auto)_minmax(0,1fr)] sm:@sm:gap-y-2">
+        {rows.map(([term, value], i) => (
+          <div key={i} className="contents">
+            <dt className="text-quiet">{term}</dt>
+            <dd className="mb-2 min-w-0 [overflow-wrap:anywhere] sm:@sm:mb-0">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   )
 }
 

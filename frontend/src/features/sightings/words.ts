@@ -2,7 +2,7 @@
 
 import { media } from '../../api/client'
 import type { Alert, AlertStatus, DiscardResult, Subject } from '../../api/types'
-import { countWord, dayAndMonth, durationWords, seenLabel, shortDate } from '../../lib/format'
+import { countWord, dayAndMonth, seenLabel, shortDate } from '../../lib/format'
 import { isPending } from '../../state/selectors'
 
 export const isQuickLook = (alert: Alert) => alert.subject_id.startsWith('QS-')
@@ -27,15 +27,10 @@ export function savedPhoto(alert: Alert, subject: Subject | undefined): SavedPho
   return null
 }
 
-/** "Front entrance, seen for 12 seconds": under the score. */
-export function sightingSentence(alert: Alert): string {
-  return `${alert.camera_name}, seen for ${durationWords(alert.in_view_s)}`
-}
-
 const STATUS_WORDS: Record<AlertStatus, string> = {
   unverified: 'To check',
-  escalated: 'Needs a second look',
-  confirmed: 'Confirmed',
+  escalated: 'Not sure',
+  confirmed: 'It’s them',
   rejected: 'Someone else',
   unanswered: 'Not answered',
 }

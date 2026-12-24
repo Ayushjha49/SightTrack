@@ -1,4 +1,4 @@
-// The review desk on Today: which sighting is open, what is waiting, the last answer (for
+// The review desk: which sighting is open, what is waiting, the last answer (for
 // Undo) and notes not saved yet. Pure functions; the reducer calls them.
 
 import type { Alert, AlertStatus } from '../api/types'

@@ -1,5 +1,5 @@
-// What the Sightings list shows: All / To check / Checked, a name, a camera and dates. Links
-// from Today can also ask for one person, or only the sightings answered "Someone else".
+// What the History list shows: All / To check / Checked, a name, a camera and dates. Links
+// from Review can also ask for one person, or only the sightings answered "Someone else".
 // Everything lives in the page address, so a filtered list can be bookmarked or shared.
 
 import type { Alert, Source, Subject } from '../../api/types'
@@ -8,12 +8,12 @@ import { sightingName } from './words'
 
 export type Show = 'all' | 'to-check' | 'checked'
 
-/** Only sightings with this answer (from Today's "were someone else" line). */
+/** Only sightings with this answer (from Review's "were someone else" line). */
 export type AnswerFilter = '' | 'someone-else'
 
 export interface Filters {
   show: Show
-  /** One person's sightings, by id (from Today's "See all"). */
+  /** One person's sightings, by id (from Review's "See all"). */
   person: string
   answer: AnswerFilter
   name: string
@@ -58,6 +58,11 @@ export function filterQuery(filters: Filters): string {
 /** A name, camera or date is chosen (All / To check / Checked is not counted). */
 export function narrowed(filters: Filters): boolean {
   return Boolean(filters.person || filters.answer || filters.name.trim() || filters.camera || filters.from || filters.to)
+}
+
+/** How many choices are on, for the folded "Filters" button. */
+export function filtersOn(filters: Filters): number {
+  return [filters.person, filters.answer, filters.name.trim(), filters.camera, filters.from, filters.to].filter(Boolean).length
 }
 
 export function matchesFilters(alert: Alert, filters: Filters, subject: Subject | undefined): boolean {

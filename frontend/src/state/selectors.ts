@@ -14,7 +14,7 @@ export function newSightings(state: AppState): Alert[] {
     .filter((a): a is Alert => a !== undefined && a.status === 'unverified')
 }
 
-/** The ones the bar announces: not those already marked "New" in Today's queue. */
+/** The ones the bar announces: not those already marked "New" in Review's queue. */
 export function unannounced(state: AppState): Alert[] {
   return newSightings(state).filter((a) => !state.review.shownAsNew.includes(a.id))
 }

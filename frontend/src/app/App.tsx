@@ -5,11 +5,11 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from '
 import { Toast } from '../components/Toast'
 import { CamerasPage } from '../features/cameras/CamerasPage'
 import { AddPersonPage } from '../features/add/AddPersonPage'
+import { HistoryPage } from '../features/history/HistoryPage'
 import { PeoplePage } from '../features/people/PeoplePage'
 import { PersonPage } from '../features/people/PersonPage'
 import { SearchPage } from '../features/search/SearchPage'
 import { SettingsPage } from '../features/settings/SettingsPage'
-import { SightingsPage } from '../features/sightings/SightingsPage'
 import { SightingReport } from '../features/sightings/SightingReport'
 import { SignInPage } from '../features/signin/SignInPage'
 import { TodayPage } from '../features/today/TodayPage'
@@ -45,6 +45,12 @@ function OldPersonAddress() {
   return <Navigate to={`/people/${subjectId}`} replace />
 }
 
+/** Old /sightings addresses: the list with its filters, one sighting, and its report. */
+function OldSightingsAddress() {
+  const { pathname, search, hash } = useLocation()
+  return <Navigate to={{ pathname: pathname.replace(/^\/sightings/, '/history'), search, hash }} replace />
+}
+
 export default function App() {
   return (
     <MotionConfig reducedMotion="user">
@@ -55,7 +61,7 @@ export default function App() {
             <Route path="/boot" element={<Navigate to="/sign-in" replace />} />
             {/* The printable report has no menus around it. */}
             <Route
-              path="/sightings/:alertId/report"
+              path="/history/:alertId/report"
               element={
                 <RequireSignIn>
                   <SightingReport />
@@ -70,8 +76,8 @@ export default function App() {
               }
             >
               <Route index element={<TodayPage />} />
-              <Route path="sightings" element={<SightingsPage />} />
-              <Route path="sightings/:alertId" element={<SightingsPage />} />
+              <Route path="history" element={<HistoryPage />} />
+              <Route path="history/:alertId" element={<HistoryPage />} />
               <Route path="people" element={<PeoplePage />} />
               <Route path="people/:subjectId" element={<PersonPage />} />
               <Route path="watchlist" element={<Navigate to="/people" replace />} />
@@ -91,6 +97,7 @@ export default function App() {
               <Route path="settings/:section" element={<SettingsPage />} />
               <Route path="log" element={<Navigate to="/settings/log" replace />} />
             </Route>
+            <Route path="/sightings/*" element={<OldSightingsAddress />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           <Toast />

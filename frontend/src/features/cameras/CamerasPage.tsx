@@ -213,7 +213,7 @@ function CameraView({ source }: { source: Source }) {
               <>
                 <strong className="text-subheading font-medium">Finished playing the video</strong>
                 <span className="text-quiet">
-                  {facesWords(source.faces_seen)} seen. Any sightings are on the Sightings page.
+                  {facesWords(source.faces_seen)} seen. Any sightings are on the History page.
                 </span>
                 <Button variant="primary" onClick={() => run(() => actions.sources.reconnect(source.id))}>
                   Play again

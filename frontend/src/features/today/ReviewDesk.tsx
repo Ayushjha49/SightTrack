@@ -17,9 +17,10 @@ import { ReportLink } from '../sightings/ReportLink'
 import { SightingDetails } from '../sightings/SightingDetails'
 import { answeredBy, deletionWarning, sightingName } from '../sightings/words'
 import { DeskFaces, DeskScene } from './DeskPictures'
-import { EnlargedPictures, type Enlarged } from './EnlargedPictures'
+import { EnlargedPictures } from './EnlargedPictures'
 import { picturesOf } from './pictures'
 import { ReviewQueue } from './ReviewQueue'
+import { useEnlargedPicture } from './useEnlargedPicture'
 import { useReviewKeys } from './useReviewKeys'
 
 const ANSWER_WORDS: Record<Answer, string> = { confirmed: 'It’s them', rejected: 'Someone else', escalated: 'Not sure' }
@@ -28,14 +29,6 @@ const ANSWER_WORDS: Record<Answer, string> = { confirmed: 'It’s them', rejecte
 const SETTLE_MS = 400
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
-
-/** What a picture was opened from, so it can close with a reason when that changes. */
-interface OpenPicture {
-  which: Enlarged
-  id: string
-  revision: number
-  named: boolean
-}
 
 /**
  * Compare the faces, see the whole scene, answer, and the next one opens. The sighting on screen
@@ -58,10 +51,10 @@ export function ReviewDesk({ greeting }: { greeting: string }) {
   const openedAt = useRef(0)
   const holdPointer = useStillPointer()
 
-  // Coming back to Today after the open sighting was answered on another page: go on.
+  // Coming back to Review after the open sighting was answered on another page: go on.
   useEffect(() => {
     if (shown && !isPending(shown)) actions.review.next()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when Today opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when Review opens
   }, [])
   useLayoutEffect(() => {
     openedAt.current = performance.now()
@@ -164,33 +157,10 @@ export function ReviewDesk({ greeting }: { greeting: string }) {
     () => void undo(),
   )
 
-  // The large picture. If its sighting is answered, discarded or loses its person, it closes and says why.
-  const [picture, setPicture] = useState<OpenPicture | null>(null)
-  const openedFrom = useRef<HTMLElement | null>(null)
-  const now = picture && state.alerts.find((a) => a.id === picture.id)
-  const named = now ? subjectById(state, now.subject_id) !== undefined : false
-  const stale = picture && (!now ? 'discarded' : now.revision !== picture.revision ? 'answered' : named !== picture.named ? 'person' : null)
-  const { say } = actions.review
-  useEffect(() => {
-    if (!stale) return
-    const why = {
-      discarded: 'That sighting was discarded, so its large picture was closed.',
-      answered: 'Someone else changed this sighting, so its large picture was closed.',
-      person: 'The person’s details changed, so the large picture was closed.',
-    }[stale]
-    setPicture(null)
-    say(why)
+  const { which, enlarge, close } = useEnlargedPicture(shown, (why) => {
+    actions.review.say(why)
     requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }))
-  }, [stale, say])
-  const enlarge = (which: Enlarged) => (from: HTMLButtonElement) => {
-    if (!shown) return
-    openedFrom.current = from
-    setPicture({ which, id: shown.id, revision: shown.revision, named: subjectById(state, shown.subject_id) !== undefined })
-  }
-  const closePicture = () => {
-    setPicture(null)
-    requestAnimationFrame(() => openedFrom.current?.focus({ preventScroll: true }))
-  }
+  })
 
   // A long question together with the Undo line: slightly shorter faces, so the menu at the
   // bottom of a phone stays clear of the camera and time.
@@ -295,18 +265,17 @@ export function ReviewDesk({ greeting }: { greeting: string }) {
               alert={shown}
               note={review.notes[shown.id] ?? ''}
               onNote={(note) => actions.review.note(shown.id, note)}
-              picture={false}
               className="open:w-full"
             />
-            <ReportLink alert={shown} short />
+            <ReportLink alert={shown} />
             <DiscardSighting alert={shown} onDone={goToQuestion} />
           </Card>
           <EnlargedPictures
-            open={picture && !stale ? picture.which : null}
-            title={picture?.which === 'scene' ? 'Full camera picture' : `Is this ${nameOf(shown)}?`}
+            open={which}
+            title={which === 'scene' ? 'Full camera picture' : `Is this ${nameOf(shown)}?`}
             pictures={pictures}
             onNoCrop={setNoCrop}
-            onClose={closePicture}
+            onClose={close}
           />
         </>
       )}
@@ -390,7 +359,7 @@ function Question({
         {asking && warning && <p className="mt-1.5 text-label font-semibold text-attention-ink">{warning}.</p>}
       </div>
       {asking ? (
-        <AnswerButtons layout="desk" busy={saving !== null} onAnswer={onAnswer} />
+        <AnswerButtons keys busy={saving !== null} onAnswer={onAnswer} />
       ) : (
         <div className="flex flex-none flex-col gap-2">
           <div className="mb-1">
