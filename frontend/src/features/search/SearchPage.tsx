@@ -1,13 +1,13 @@
 // Look for someone in saved videos: choose who and which videos, follow progress, see results.
 
-import { Fragment, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 import { media } from '../../api/client'
 import type { Appearance, Recording, Scan } from '../../api/types'
 import { ConfirmDialog } from '../../components/Dialog'
 import { Photo } from '../../components/Photo'
-import { Button, Details, Disclosure, Note, PageTitle, ProgressBar, Select, Switcher } from '../../components/ui'
+import { Button, Details, Disclosure, Field, Note, PageTitle, ProgressBar, Select, Switcher, TextInput } from '../../components/ui'
 import { countWord, durationWords, formatCount, formatPercent, plural, videoTimeWords } from '../../lib/format'
 import { falseAlarmLabel, matchWords } from '../../lib/matching'
 import { SCORE_MEANING, scoreTexts } from '../../lib/score'
@@ -56,10 +56,13 @@ function useWhoName() {
   }
 }
 
+/** Which video a result is in: its recording, so a renamed video shows its new name. */
+const keyOf = (x: { video: string; recording_id?: string }) => x.recording_id || x.video
+
 /** "Front entrance and Reception" from the recordings a search covered. */
 function useVideoNames() {
   const { state } = useStore()
-  // Results name a video by its file name; recordings carry it without the extension.
+  // By recording id; a result from before ids were sent has only the file name.
   const one = (key: string) =>
     state.recordings.find((r) => r.id === key || r.name === key || r.name === key.replace(/\.[^.]+$/, ''))?.name ?? key
   const many = (ids: string[]) => {
@@ -77,6 +80,7 @@ function SearchSetup({ running }: { running: boolean }) {
   const fileInput = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
   const [deleting, setDeleting] = useState<Recording | null>(null)
+  const [renaming, setRenaming] = useState<string | null>(null)
   const [starting, setStarting] = useState(false)
   const [who, setWho] = useState<Who>('saved')
   const photoSearch = usePhotoSearch()
@@ -180,7 +184,7 @@ function SearchSetup({ running }: { running: boolean }) {
         <legend className="mb-2 text-[20px] font-semibold">In which videos?</legend>
         <ul className="flex flex-col">
           {state.recordings.map((r) => (
-            <li key={r.id} className="flex items-center gap-2">
+            <li key={r.id} className="flex flex-wrap items-center gap-x-2">
               <label className="flex min-h-[48px] min-w-0 flex-1 cursor-pointer items-center gap-3 text-large has-[:disabled]:cursor-not-allowed">
                 <input
                   type="checkbox"
@@ -196,11 +200,17 @@ function SearchSetup({ running }: { running: boolean }) {
                   </span>
                 </span>
               </label>
-              {owner && (
-                <Button variant="quietText" onClick={() => setDeleting(r)} aria-label={`Delete ${r.name}`}>
-                  Delete
-                </Button>
+              {owner && renaming !== r.id && (
+                <span className="flex flex-none">
+                  <Button variant="quietText" onClick={() => setRenaming(r.id)} aria-label={`Rename ${r.name}`}>
+                    Rename
+                  </Button>
+                  <Button variant="quietText" onClick={() => setDeleting(r)} aria-label={`Delete ${r.name}`}>
+                    Delete
+                  </Button>
+                </span>
               )}
+              {owner && renaming === r.id && <RenameVideo recording={r} onDone={() => setRenaming(null)} />}
             </li>
           ))}
         </ul>
@@ -245,6 +255,52 @@ function SearchSetup({ running }: { running: boolean }) {
         The uploaded video and everything found in it for searches are deleted. If it is playing as a camera, it stops.
       </ConfirmDialog>
     </section>
+  )
+}
+
+/** A new name for a video. Only the name shown changes, never the file. */
+function RenameVideo({ recording, onDone }: { recording: Recording; onDone: () => void }) {
+  const { actions } = useStore()
+  const [name, setName] = useState(recording.name)
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState('')
+  const empty = !name.trim()
+
+  const save = async (e: FormEvent) => {
+    e.preventDefault()
+    if (empty) return
+    setBusy(true)
+    setProblem('')
+    try {
+      await actions.renameRecording(recording.id, name.trim())
+      onDone()
+    } catch (error) {
+      setProblem(`Not saved: ${error instanceof Error ? error.message : String(error)}`)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form onSubmit={save} className="flex basis-full flex-col gap-3 pt-1 pb-3" aria-label={`Rename ${recording.name}`}>
+      <Field label="Video name">
+        <TextInput value={name} maxLength={60} onChange={(e) => setName(e.target.value)} required autoFocus />
+      </Field>
+      <p className="text-quiet">Only the name shown changes. The video file stays as it is.</p>
+      {empty && <p className="font-semibold text-attention-ink">The name can’t be empty.</p>}
+      {problem && (
+        <p role="alert" className="font-semibold text-attention-ink">
+          {problem}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="primary" size="small" disabled={empty || busy}>
+          {busy ? 'Saving…' : 'Save'}
+        </Button>
+        <Button size="small" onClick={onDone} disabled={busy}>
+          Cancel
+        </Button>
+      </div>
+    </form>
   )
 }
 
@@ -339,7 +395,7 @@ function Results({ scan, again }: { scan: Scan; again: ReactNode }) {
   const hidden = appearances.length - shown.length
   // For each opened possible sighting (by its best picture): how many of its pictures show.
   const [open, setOpen] = useState<ReadonlyMap<number, number>>(new Map())
-  const videoKeys = [...new Set(appearances.map((a) => a.video))]
+  const videoKeys = [...new Set(appearances.map(keyOf))]
   const severalVideos = videoKeys.length > 1
   const inVideo = (video: string) => (severalVideos ? `, ${videos.one(video)}` : '')
   // The search's own match level: the one this search was decided with.
@@ -376,7 +432,7 @@ function Results({ scan, again }: { scan: Scan; again: ReactNode }) {
                 <div className="relative aspect-[4/5] overflow-hidden rounded-card bg-second">
                   <Photo
                     src={media.candidateFace(scan.id, a.best_rank)}
-                    alt={`Closest face of possible sighting ${i + 1}, ${spanWords(a)}${severalVideos ? ` in ${videos.one(a.video)}` : ''}`}
+                    alt={`Closest face of possible sighting ${i + 1}, ${spanWords(a)}${severalVideos ? ` in ${videos.one(keyOf(a))}` : ''}`}
                   />
                 </div>
                 {/* The words go under the picture, so nothing covers the face. */}
@@ -384,7 +440,7 @@ function Results({ scan, again }: { scan: Scan; again: ReactNode }) {
                   <strong className="block font-semibold">{spanWords(a)}</strong>
                   <span className="block [overflow-wrap:anywhere]">
                     {matchWords(a.score, result.threshold)} {score(a.score)}
-                    {inVideo(a.video)}
+                    {inVideo(keyOf(a))}
                   </span>
                 </p>
                 {a.ranks.length > 1 && (
@@ -405,7 +461,7 @@ function Results({ scan, again }: { scan: Scan; again: ReactNode }) {
                   <div>
                     <h3 className="font-semibold">
                       All {formatCount(a.ranks.length)} pictures, {spanWords(a)}
-                      {inVideo(a.video)}
+                      {inVideo(keyOf(a))}
                     </h3>
                     <p className="text-quiet">In time order. Check each one: someone else could be among them.</p>
                   </div>
@@ -457,7 +513,7 @@ function Results({ scan, again }: { scan: Scan; again: ReactNode }) {
       )}
       <Disclosure summary="More details">
         <div className="flex flex-col gap-6">
-          {[...new Set(shown.map((a) => a.video))].map((key) => (
+          {[...new Set(shown.map(keyOf))].map((key) => (
             <Timeline key={key} name={videos.one(key)} appearances={shown} video={key} />
           ))}
           <div className="overflow-x-auto">
@@ -482,7 +538,7 @@ function Results({ scan, again }: { scan: Scan; again: ReactNode }) {
                         <td className="py-2 pr-4">{videoTimeWords(c.time_s)}</td>
                         <td className="py-2 pr-4">{c.score.toFixed(3)}</td>
                         <td className="py-2 pr-4">{formatPercent(c.quality)}</td>
-                        <td className="py-2">{videos.one(c.video)}</td>
+                        <td className="py-2">{videos.one(keyOf(c))}</td>
                       </tr>
                     )
                   }),
@@ -505,7 +561,7 @@ function Timeline({ name, appearances, video }: { name: string; appearances: App
       <figcaption className="font-semibold">Where they appear in {name}</figcaption>
       <div className="relative mt-5 h-10 rounded-field bg-selected">
         {appearances.map((a, i) => {
-          if (a.video !== video) return null
+          if (keyOf(a) !== video) return null
           const left = clamp(a.start_position)
           const width = Math.max(0, clamp(a.end_position) - left)
           return (

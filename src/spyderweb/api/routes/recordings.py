@@ -73,6 +73,27 @@ def delete_recording(
     rt.delete_recording(recording_id, op)
 
 
+class RecordingName(BaseModel):
+    name: str
+
+
+@router.patch("/recordings/{recording_id}")
+def rename_recording(
+    recording_id: str,
+    body: RecordingName,
+    rt: Runtime = Depends(runtime),
+    op: str = Depends(operator),
+) -> dict:
+    """Owners only. Changes the name shown, never the video file."""
+    try:
+        recording = rt.rename_recording(recording_id, body.name[:1000], op)
+    except KeyError:
+        raise not_found("Recording") from None
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from None
+    return recording_payload(recording)
+
+
 class ScanRequest(BaseModel):
     template_id: str = Field(
         description="Subject ID (SUB-…), quick-scan ID (QS-…) or search photo ID (PS-…)"

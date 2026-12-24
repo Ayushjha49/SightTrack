@@ -186,6 +186,7 @@ function onServer(state: AppState, event: ServerEvent): AppState {
     case 'hello':
     case 'subject':
     case 'quickscan':
+    case 'recording':
       return state // handled as side effects (refetch) in the store
     case 'system':
       return event.status === 'error' ? { ...state, backendError: event.error ?? 'Backend error' } : state

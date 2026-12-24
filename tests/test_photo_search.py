@@ -207,7 +207,7 @@ def test_the_log_says_a_photo_was_used_without_the_photo_or_a_name(client, tmp_p
     finished(client, scan["id"])
     entry = client.rt.db.audit_log()[0]
     assert (entry.operator, entry.action, entry.subject) == ("sam", "Search with a photo", "—")
-    assert entry.outcome == "Lobby.mp4 · no likely match"
+    assert entry.outcome == "Lobby · no likely match"  # the name shown, not the file name
     for e in client.rt.db.audit_log():
         assert body["id"] not in f"{e.subject} {e.outcome}" and "holiday" not in e.outcome
 

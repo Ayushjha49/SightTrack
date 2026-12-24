@@ -178,7 +178,8 @@ export interface Candidate {
   rank: number
   score: number
   quality: number
-  video: string
+  video: string // the file name searched
+  recording_id: string // the video it is in; its name is the one shown
   time_s: number
   position: number
   track_id: number
@@ -187,6 +188,7 @@ export interface Candidate {
 /** Matches in one video less than 5 s apart: one person passing, so one card. */
 export interface Appearance {
   video: string
+  recording_id: string
   start_s: number
   end_s: number
   start_position: number // 0–1 along the video
@@ -266,6 +268,7 @@ export type ServerEvent =
   | ({ type: 'settings' } & Partial<SystemInfo>)
   | { type: 'subject'; action: 'added' | 'deleted'; id: string }
   | { type: 'quickscan'; action: 'armed' | 'discarded'; id: string }
+  | { type: 'recording'; action: 'renamed'; id: string }
   | ({ type: 'source' } & Source)
   | ({ type: 'scan' } & Scan)
   | ({ type: 'feed' } & FeedLine)

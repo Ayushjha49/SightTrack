@@ -811,6 +811,10 @@ class Database:
         rows = self._read("SELECT * FROM recordings WHERE id = ?", (recording_id,))
         return Recording(**dict(rows[0])) if rows else None
 
+    def rename_recording(self, recording_id: str, name: str) -> None:
+        """Only the name shown changes; the file and its path stay as they are."""
+        self._write("UPDATE recordings SET name = ? WHERE id = ?", (name, recording_id))
+
     def delete_recording(self, recording_id: str) -> None:
         self._write("DELETE FROM recordings WHERE id = ?", (recording_id,))
 

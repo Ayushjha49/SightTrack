@@ -168,6 +168,10 @@ function useActions(dispatch: Dispatch<Action>, getState: () => AppState) {
         toast(`Added “${recording.name}”.`)
         return recording
       },
+      renameRecording: async (id: string, name: string) => {
+        await api.renameRecording(id, name) // the form shows any error
+        await refresh.recordings()
+      },
       deleteRecording: async (id: string) => {
         await attempt(() => api.deleteRecording(id))
         const { search, quickScan } = getState()
@@ -355,6 +359,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         dispatch({ type: 'newSightings', ids: [event.alert.id] })
       }
       if (event.type === 'subject' || event.type === 'alert') void actions.refresh.subjects()
+      if (event.type === 'recording') void actions.refresh.recordings() // renamed on another page
       if (event.type === 'system' && event.status === 'ready') void actions.refresh.all()
     },
     [actions],

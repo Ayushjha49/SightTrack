@@ -139,6 +139,7 @@ export const api = {
   uploadRecording: (video: File, name: string, camera: string) =>
     request<Recording>('POST', '/recordings', form({ video, name, camera })),
   deleteRecording: (id: string) => request<void>('DELETE', `/recordings/${id}`),
+  renameRecording: (id: string, name: string) => request<Recording>('PATCH', `/recordings/${id}`, { name }),
   startScan: (templateId: string, recordingIds: string[]) =>
     request<Scan>('POST', '/scans', { template_id: templateId, recording_ids: recordingIds }),
   scan: (id: string) => request<Scan>('GET', `/scans/${id}`),

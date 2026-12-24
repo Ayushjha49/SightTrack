@@ -47,6 +47,7 @@ from spyderweb.storage.db import (
     Database,
     LastPhotoError,
     PhotosGoneError,
+    Recording,
     StoredAlert,
     Subject,
 )
@@ -84,6 +85,7 @@ NOBODY_WATCHING_S = 60.0
 PAGE_CHECK_S = 1.0  # how often the server checks that rule
 PICTURE_CHECK_S = 600.0  # how often sighting pictures whose time is up are deleted
 SEARCH_PHOTO_CHECK_S = 60.0  # how often search photos over an hour old are deleted
+RECORDING_NAME_MAX = 60  # like a camera's name
 ADDRESS_MISSING = "This camera's address isn't saved on this computer. Add this camera again."
 
 
@@ -241,6 +243,7 @@ class ScanJob:
     result: SearchResult | None = None
     error: str = ""
     started_at: str = field(default_factory=now)
+    recording_of: dict[str, str] = field(default_factory=dict)  # file name → recording id
     sources: dict[str, Path] = field(default_factory=dict)  # source_id -> video path
     # A search with a photo belongs to the session that started it: only it sees the job.
     private_to: str | None = None
@@ -718,6 +721,26 @@ class Runtime:
         info = video_info(path)
         return self.db.add_recording(path, name, camera, info.duration_s)
 
+    def rename_recording(self, recording_id: str, name: str, operator: str) -> Recording:
+        """Change the name shown for a video, never its file. Plain-words ValueError for an
+        empty or too long name; KeyError if there is no such video."""
+        recording = self.db.get_recording(recording_id)
+        if recording is None:
+            raise KeyError(recording_id)
+        name = " ".join(name.split())
+        if not name:
+            raise ValueError("The name can't be empty.")
+        if len(name) > RECORDING_NAME_MAX:
+            raise ValueError(f"The name can be at most {RECORDING_NAME_MAX} characters.")
+        if name == recording.name:
+            return recording
+        self.db.rename_recording(recording_id, name)
+        self.db.log(
+            operator, "Rename recording", "—", f"{recording.id} · {recording.name} → {name}"
+        )
+        self.bus.publish("recording", action="renamed", id=recording_id)
+        return self.db.get_recording(recording_id)  # type: ignore[return-value]
+
     def delete_recording(self, recording_id: str, operator: str) -> None:
         """Forget a recording: stop its replays, drop its face indexes, delete our copy.
 
@@ -765,6 +788,7 @@ class Runtime:
         if template_id.startswith("PS-"):
             job.private_to = session
         job.sources = {Path(r.path).name: Path(r.path) for r in recordings}
+        job.recording_of = {Path(r.path).name: r.id for r in recordings}
         self.scans[job.id] = job
         threading.Thread(target=self._run_scan, args=(job,), daemon=True).start()
         return job
@@ -804,7 +828,7 @@ class Runtime:
             job.status, job.progress = "done", 1.0
             result = job.result
             outcome = outcome_summary(result)
-            names = ", ".join(p.name for p in paths)
+            names = ", ".join(self._video_name(job, name) for name in job.sources)
             if job.private_to:  # a photo was used: the log holds neither it nor a name
                 self.db.log(job.operator, "Search with a photo", "—", f"{names} · {outcome}")
             else:
@@ -812,6 +836,11 @@ class Runtime:
         except Exception as error:  # noqa: BLE001 — surface any failure to the UI
             job.status, job.error = "failed", str(error)
         self._publish_scan(job)
+
+    def _video_name(self, job: ScanJob, file_name: str) -> str:
+        """The name shown for a searched video now; its file name if it has since gone."""
+        recording = self.db.get_recording(job.recording_of.get(file_name, ""))
+        return recording.name if recording else file_name
 
     def _publish_scan(self, job: ScanJob) -> None:
         """Progress and results go to every page, except a photo search's: only its own."""
@@ -946,6 +975,7 @@ class Runtime:
                         "score": round(c.score, 4),
                         "quality": round(c.quality, 3),
                         "video": c.source_id,
+                        "recording_id": job.recording_of.get(c.source_id, ""),
                         "time_s": round(c.best_timestamp_s, 2),
                         "position": position(c.source_id, c.best_timestamp_s),
                         "track_id": c.track_id,
@@ -957,6 +987,7 @@ class Runtime:
                 "appearances": [
                     {
                         "video": a.source_id,
+                        "recording_id": job.recording_of.get(a.source_id, ""),
                         "start_s": round(a.start_s, 2),
                         "end_s": round(a.end_s, 2),
                         "start_position": position(a.source_id, a.start_s),

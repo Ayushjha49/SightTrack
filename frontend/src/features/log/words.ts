@@ -66,6 +66,7 @@ const ACTIONS: Record<string, string> = {
   'Alert hours': 'Changed a camera’s alert hours',
   'Add recording': 'Added a video',
   'Delete recording': 'Deleted a video',
+  'Rename recording': 'Renamed a video',
   'Clean-up': 'Deleted old images',
 }
 
@@ -261,8 +262,9 @@ export function detailWords(entry: AuditEntry): string {
         .replace(/ · /g, ', ')
     case 'Remove source':
       return `Camera ${outcome}`
-    case 'Rename source': {
-      // "CAM-01 · Back gate → Front door"
+    case 'Rename source':
+    case 'Rename recording': {
+      // "CAM-01 · Back gate → Front door", "REC-0003 · Lobby → Front entrance"
       const renamed = outcome.match(/^(\S+) · (.+) → (.+)$/)
       if (renamed) return `${renamed[2]} is now called ${renamed[3]} (${renamed[1]})`
       break
