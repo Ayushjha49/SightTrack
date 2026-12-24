@@ -67,10 +67,15 @@ These are kept as they were decided. Section 1.2 lists the ones that changed lat
 | D37 | (new) | **Encrypted backups**, off until an owner turns them on; the newest 7 are kept |
 | D38 | (new) | **Match scores** are shown as a percentage beside the level needed ("71% similar, 36% needed"), with the note that the score is similarity, not certainty |
 | D39 | D12 | **Appearances in video search**: a tracker often splits one person passing into many short tracks, so matches in the same video less than 5 s apart are shown as one possible sighting, with its best picture and score and "Show all" for every picture, 60 at a time. Every match is grouped first; then the 20 closest appearances (`top_r`) show, with "Show more" for the rest. Matching and the level don't change |
+| D40 | (new) | **Review and History**: the Today page is now called Review, and the Sightings page is called History. Old `/sightings` addresses still open the same sighting, report or filters. Review shows one sighting at a time, with both faces, the full camera picture, the answers and the score, and opens the next one after an answer |
+| D41 | D38 | **No match words**: "Strong match", "Fair match" and "Weak match" are gone, because the level is still provisional. The percentage and the level needed stay. The answers read the same everywhere: It's them, Someone else, Not sure |
+| D42 | (new) | **Saved photos are cropped around the face** wherever they are compared with a camera's picture. If a photo shows no face, or several, it is shown whole. The crops are kept only in memory, 16 MB at most, never on disk |
+| D43 | D39 | **Search leads with a timeline** for each video that has results. Choosing a face shows its time, and choosing a time shows its face. Marks that would overlap join into one with a number, and marks not loaded yet are not filled. When nothing matched there is no timeline |
+| D44 | (new) | **Video times** on the Search page are always rounded to the nearest second |
 
 ---
 
-## Status (2026-12-24)
+## Status (2026-12-25)
 
 | Milestone | Status |
 |---|---|
@@ -80,7 +85,7 @@ These are kept as they were decided. Section 1.2 lists the ones that changed lat
 | M3 Data collection | ⏳ no volunteer gallery yet (layout in `spyderweb/evaluation/gallery.py`) |
 | M4 Multi-model + degradation | ✅ ArcFace, SFace, AdaFace |
 | M5 Calibration + metrics | ✅ built and tested · ⏳ needs the gallery or camera footage |
-| M6 API, UI, quick look, descriptions | ✅ done, plus accounts, backups, discard and search with a photo |
+| M6 API, UI, quick look, descriptions | ✅ done, plus accounts, backups, discard, search with a photo, Review, History and the search timeline |
 | M7 Experiments | ✅ E10–E14 run on public benchmarks · ⏳ E1–E9 need M3 · E15 (classroom test) has no data yet |
 
 ---
@@ -104,7 +109,7 @@ frame (shown at 25 fps; faces checked at 5 fps)
         no  → discard the embedding (nothing stored)
         yes → make or update one SIGHTING for (track, person)
               → clothing colours from the body region
-              → push over WebSocket → "Is this …?" on Today
+              → push over WebSocket → "Is this …?" on Review
               → save the evidence: best face, one frame, scores
               → activity log
 ```
@@ -136,7 +141,7 @@ recorded video
 
 ```
 ┌───────────────────────── frontend/ (React + TS) ─────────────────────────┐
-│ Today · Sightings · People · Cameras · Search · Settings (6 sections)     │
+│ Review · History · People · Cameras · Search · Settings (6 sections)      │
 └──────────▲ REST ──────────────▲ WebSocket (events) ──────────▲ MJPEG ────┘
            │                    │                              │
 ┌──────────┴────────────────────┴──── spyderweb.api (FastAPI) ─┴───────────┐
@@ -182,7 +187,7 @@ recognition runs on a sample of them, so the live view never lags behind.
 │   ├── storage/              db.py (SQLite and its numbered upgrades), gc.py, private.py, …
 │   ├── backup/               backups.py, format.py (encryption), restore.py
 │   ├── evaluation/           metrics, degradation, gallery, protocol, benchmark loaders
-│   ├── api/                  app.py, runtime.py, auth.py, annotate.py, routes/
+│   ├── api/                  app.py, runtime.py, auth.py, annotate.py, face_crops.py, routes/
 │   └── cli.py                Typer apps: spyderweb, spydercam
 ├── frontend/src/             app/, features/ (one folder per page), components/, lib/, state/
 ├── eval/
@@ -273,6 +278,7 @@ database is a numbered upgrade step, tested from the version before.
 | Quick look photo | Yes | until it is stopped, unless saved as a person |
 | Search-with-a-photo photo | Yes | that search only: deleted on another photo, leaving the page, signing out, after 1 hour, or at start-up |
 | People's photos and templates | Yes | until the person is removed |
+| Faces cropped from people's photos and quick look photos | In memory only, never on disk | until the photo changes, the person is removed, the quick look ends or the server stops; 16 MB at most, the least used go first |
 | Recorded-video FAISS index | Cache | at most 7 days, and at most 2 GB in total |
 | Database copies made before an upgrade | Yes | 30 days |
 | Activity log | Yes | never deleted (text only, no images) |
@@ -352,9 +358,9 @@ non-matching faces.
 
 ### M6 — API, frontend, quick look, descriptions
 - FastAPI routes, WebSocket events, MJPEG for the live view.
-- The frontend wired to the API: Today, Sightings, People, Cameras, Search, Settings.
+- The frontend wired to the API: Review, History, People, Cameras, Search, Settings.
 - Quick look, and the It's them / Someone else / Not sure answers.
-- Later: accounts and roles, encrypted backups, discard, search with a photo, match scores.
+- Later: accounts and roles, encrypted backups, discard, search with a photo, match scores, the search timeline.
 
 ### M7 — Evaluation and report
 - Run the experiments (§9.3) and choose the default model.

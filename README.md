@@ -10,13 +10,13 @@ is.
 > code yet.
 
 <p align="center">
-  <img src="documentation/screenshots/today.png" alt="The Today screen: a sighting to check, with the saved photo beside the face the camera saw, a 71% match score, and the answers It's them, Someone else and Not sure" width="720">
+  <img src="documentation/screenshots/today.png" alt="The Review page: the list of sightings to check, the saved photo beside the face the camera saw, the full camera picture, the answers It's them, Someone else and Not sure, and a 71% match score" width="720">
 </p>
 
 | | |
 |---|---|
-| <img src="documentation/screenshots/cameras.png" alt="A camera picture of four drawn people; the matching face has the label “Mira Okafor? 71%”, the others only a number" width="420"> | <img src="documentation/screenshots/today-phone.png" alt="The Today screen on a phone" width="200"> |
-| <img src="documentation/screenshots/sighting.png" alt="The Sightings page: a list of sightings with their scores, and the open sighting" width="420"> | Every face in these pictures is drawn. |
+| <img src="documentation/screenshots/cameras.png" alt="A camera picture of four drawn people; the matching face has the label “Mira Okafor? 71%”, the others only a number" width="420"> | <img src="documentation/screenshots/today-phone.png" alt="The Review page on a phone" width="200"> |
+| <img src="documentation/screenshots/sighting.png" alt="The History page: one row of filters, a list of sightings with their answers and scores, and the open sighting" width="420"> | Every face in these pictures is drawn. |
 
 ## Features
 
@@ -38,10 +38,13 @@ is.
   video played as a camera. In the live picture a matching face is labelled "Mira Okafor? 71%".
   Other faces get only a number.
 - **Search recorded videos** for a saved person, or **with a photo** that is used only for that
-  search.
+  search. A timeline shows where in each video the possible sightings are: choose a face to see
+  its time, or a time to see its face.
 - **Quick look.** The cameras look for someone from one photo, without adding them to People.
 - **Encrypted backups**, once an owner turns them on. **Activity log** of who did what.
-- **Today screen.** What's left to check, and a day line for each person seen today.
+- **Review.** What's left to check, one sighting after another, and a day line for each person
+  seen today.
+- **History.** Every sighting, found by name, camera, date and whether it was answered.
 
 ## Setup
 
@@ -73,10 +76,11 @@ ignores.
    they agreed.
 2. **Add a camera.** In **Cameras**, choose **Add a camera**: this computer's camera, a network
    camera's address, or a recorded video.
-3. **Check sightings.** When someone you added passes a camera, a sighting appears on **Today**.
-   Compare the saved photo with the face the camera saw, then answer.
+3. **Check sightings.** When someone you added passes a camera, a sighting appears on **Review**.
+   Compare the saved photo with the face the camera saw, then answer. The next one opens by
+   itself. Find older ones in **History**.
 4. **Search videos.** In **Search**, choose a saved person or a photo, choose the videos, then
-   press **Search**. Owners add videos there.
+   press **Search**. **Change search** starts another one. Owners add videos there.
 5. **Settings.** Alerts, matching, how long pictures are kept, backups, the people who can sign
    in, and the activity log.
 
@@ -220,6 +224,8 @@ attendance mode. It has no results yet.
   - "Someone else": 1 day after the answer.
   - Not answered, or "Not sure": 30 days after the sighting, and never without 3 days' notice
     on the sighting.
+- **Faces cropped from saved photos**, shown beside what a camera saw, are kept only in memory,
+  never on disk.
 - **Search with a photo.** The photo is kept only for that search. It is deleted when you choose
   another photo, leave the page, sign out, after an hour, or when the server starts. It is never
   added to People, and the cameras never look for it. The activity log notes the search without
