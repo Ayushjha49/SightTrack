@@ -9,7 +9,7 @@ import { ConfirmDialog } from '../../components/Dialog'
 import { Photo } from '../../components/Photo'
 import { Button, Details, Disclosure, Field, Note, PageTitle, ProgressBar, Select, Switcher, TextInput } from '../../components/ui'
 import { countWord, durationWords, formatCount, formatPercent, plural, videoTimeWords } from '../../lib/format'
-import { falseAlarmLabel, matchWords } from '../../lib/matching'
+import { falseAlarmLabel } from '../../lib/matching'
 import { SCORE_MEANING, scoreTexts } from '../../lib/score'
 import { useIsOwner, useStore } from '../../state/context'
 import { SearchPhoto } from './SearchPhoto'
@@ -439,7 +439,7 @@ function Results({ scan, again }: { scan: Scan; again: ReactNode }) {
                 <p className="min-w-0 text-label">
                   <strong className="block font-semibold">{spanWords(a)}</strong>
                   <span className="block [overflow-wrap:anywhere]">
-                    {matchWords(a.score, result.threshold)} {score(a.score)}
+                    {score(a.score)} similar
                     {inVideo(keyOf(a))}
                   </span>
                 </p>
@@ -575,7 +575,7 @@ function Timeline({ name, appearances, video }: { name: string; appearances: App
               {/* The number sits above the band in dark ink, never on the colour. */}
               <span className="text-small leading-5 font-semibold text-ink">{i + 1}</span>
               <span className="flex w-full flex-1 items-center">
-                <span className="h-2 w-full rounded-full bg-score" />
+                <span className="h-2 w-full rounded-full bg-band" />
               </span>
             </span>
           )

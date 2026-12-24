@@ -7,7 +7,6 @@ import { Button } from '../../components/ui'
 import { APP_NAME } from '../../lib/brand'
 import { cn } from '../../lib/cn'
 import { fullDateTime } from '../../lib/format'
-import { matchWords } from '../../lib/matching'
 import { scoreTexts } from '../../lib/score'
 import { useStore } from '../../state/context'
 import { subjectById } from '../../state/selectors'
@@ -102,7 +101,7 @@ export function SightingReport() {
     ['Who it may be', name.charAt(0).toUpperCase() + name.slice(1)],
     ['Camera', alert.camera_name],
     ['Date and time', fullDateTime(alert.raised_at)],
-    ['Match score', `${scoreTexts(alert.similarity, threshold).score} similar, ${scoreTexts(alert.similarity, threshold).needed} needed: ${matchWords(alert.similarity, threshold).toLowerCase()} (exactly ${alert.similarity.toFixed(3)}, needed ${threshold.toFixed(3)})`],
+    ['Match score', `${scoreTexts(alert.similarity, threshold).score} similar, ${scoreTexts(alert.similarity, threshold).needed} needed (exactly ${alert.similarity.toFixed(3)}, needed ${threshold.toFixed(3)})`],
     ['Answer', ANSWERS[alert.status]],
     // A full date: "today" means nothing on paper. Older answers didn't record who gave them.
     ...(alert.status === 'confirmed' || alert.status === 'rejected'

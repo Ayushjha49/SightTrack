@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 
 import { Button } from '../components/ui'
 import { computerCameraOn } from '../features/cameras/words'
@@ -21,13 +21,15 @@ const MAIN_LINKS = [
 const PHONE_BAR = ['/', '/sightings', '/people', '/cameras', '/search']
 
 export function AppShell() {
+  // Today shows new sightings in its own queue, where nothing on the page moves.
+  const today = useLocation().pathname === '/'
   return (
-    <div className="mx-auto flex min-h-screen max-w-[1440px] flex-col gap-[26px] px-4 pt-[14px] pb-28 md:px-10 md:pt-5 md:pb-10">
+    <div className={cn('mx-auto flex min-h-screen max-w-[1440px] flex-col px-4 pt-[14px] pb-28 md:px-10 md:pt-5 md:pb-10', today ? 'gap-2.5 md:gap-4' : 'gap-[26px]')}>
       <TopBar />
       <CameraOnBar />
       <ConnectionNote />
-      <NewSightingsBar />
-      <main className="flex min-w-0 flex-1 flex-col gap-[26px]">
+      {!today && <NewSightingsBar />}
+      <main className={cn('flex min-w-0 flex-1 flex-col', today ? 'gap-2.5 md:gap-4' : 'gap-[26px]')}>
         <Outlet />
       </main>
       <PhoneBar />

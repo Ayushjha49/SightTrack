@@ -67,9 +67,12 @@ export function SeenToday({ today }: { today: Alert[] }) {
 
   return (
     <section aria-labelledby="seen-today" className="min-w-0 rounded-card bg-card p-[26px] max-md:px-4 max-md:py-5">
-      <h2 id="seen-today" className="text-subheading">
-        Seen today
-      </h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <h2 id="seen-today" className="text-subheading">
+          Seen today
+        </h2>
+        {seen.length > 0 && <DayKey pending={seen.some(isPending)} answered={seen.some((a) => !isPending(a))} />}
+      </div>
       {people.length === 0 ? (
         <p className="mt-1.5 text-large text-quiet">Nobody yet.</p>
       ) : (
@@ -141,7 +144,31 @@ function PersonRow({
   )
 }
 
-/** A thin line through the day with a dot at each sighting; a ring if it isn't answered yet. */
+/** A sighting on the line: an orange diamond while it needs an answer, then a neutral dot. */
+const markClass = (pending: boolean) =>
+  pending ? 'h-3.5 w-3.5 rotate-45 border-2 border-ink bg-attention' : 'h-3.5 w-3.5 rounded-full bg-quiet'
+
+/** What the marks mean; only those on the lines now. The lines say it in words to screen readers. */
+function DayKey({ pending, answered }: { pending: boolean; answered: boolean }) {
+  return (
+    <p aria-hidden="true" className="flex flex-wrap gap-x-5 text-small text-quiet">
+      {pending && (
+        <span className="flex items-center gap-2">
+          <span className={markClass(true)} />
+          Not answered yet
+        </span>
+      )}
+      {answered && (
+        <span className="flex items-center gap-2">
+          <span className={markClass(false)} />
+          Answered
+        </span>
+      )}
+    </p>
+  )
+}
+
+/** A thin line through the day with a mark at each sighting. */
 function DayLine({ alerts, scale, className }: { alerts: Alert[]; scale: DayScale; className?: string }) {
   const oldestFirst = [...alerts].reverse()
   const spoken = oldestFirst.map((a) => `${timeOfDay(a.raised_at)}${isPending(a) ? ' (not answered yet)' : ''}`)
@@ -154,10 +181,7 @@ function DayLine({ alerts, scale, className }: { alerts: Alert[]; scale: DayScal
           <span
             key={a.id}
             style={{ left: `${placeOnLine(a, scale) * 100}%` }}
-            className={cn(
-              'absolute top-0 h-4 w-4 -translate-x-1/2 rounded-full',
-              isPending(a) ? 'border-2 border-attention bg-card' : 'bg-attention',
-            )}
+            className={cn('absolute top-px -translate-x-1/2', markClass(isPending(a)))}
           />
         ))}
       </span>

@@ -4,16 +4,19 @@ import { cn } from '../lib/cn'
 
 /**
  * A real photo (a person, a camera picture, a search result), in colour and unfiltered.
- * It fills its positioned parent. If the picture is missing it shows a plain drawn figure.
+ * It fills its positioned parent, cut to fit unless `whole`. If the picture is missing it shows a plain drawn figure.
  */
 export function Photo({
   src,
   alt,
   className,
+  whole,
 }: {
   src: string | null | undefined
   alt: string
   className?: string
+  /** Show all of the picture, however its shape differs from the box. */
+  whole?: boolean
 }) {
   const [failed, setFailed] = useState<string | null>(null)
   if (!src || failed === src) return <MissingPhoto label={alt} />
@@ -22,7 +25,7 @@ export function Photo({
       src={src}
       alt={alt}
       onError={() => setFailed(src)}
-      className={cn('absolute inset-0 h-full w-full object-cover', className)}
+      className={cn('absolute inset-0 h-full w-full', whole ? 'object-contain' : 'object-cover', className)}
     />
   )
 }

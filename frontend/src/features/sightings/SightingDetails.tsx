@@ -18,11 +18,14 @@ export function SightingDetails({
   note,
   onNote,
   className,
+  picture = true,
 }: {
   alert: Alert
   note: string
   onNote: (note: string) => void
   className?: string
+  /** The full camera picture; left out where it already shows on the page. */
+  picture?: boolean
 }) {
   const { state, actions, threshold } = useStore()
   const subject = subjectById(state, alert.subject_id)
@@ -38,16 +41,18 @@ export function SightingDetails({
   return (
     <Disclosure summary="More details" className={className}>
       <div className="flex flex-col gap-6">
-        <figure className="flex flex-col gap-2">
-          <div className="relative aspect-video overflow-hidden rounded-photo bg-second">
-            <Photo
-              src={media.alertFrame(alert.id, alert.updated_at)}
-              alt={`Full picture from ${alert.camera_name}`}
-              className="object-contain"
-            />
-          </div>
-          <figcaption className="text-quiet">The full camera picture at the clearest moment.</figcaption>
-        </figure>
+        {picture && (
+          <figure className="flex flex-col gap-2">
+            <div className="relative aspect-video overflow-hidden rounded-photo bg-second">
+              <Photo
+                src={media.alertFrame(alert.id, alert.updated_at)}
+                alt={`Full picture from ${alert.camera_name}`}
+                whole
+              />
+            </div>
+            <figcaption className="text-quiet">The full camera picture at the clearest moment.</figcaption>
+          </figure>
+        )}
 
         <div className="flex flex-col gap-3">
         <Details

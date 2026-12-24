@@ -76,7 +76,7 @@ export function BackupSettings() {
             </p>
           </div>
           {status.running && (
-            <Note tone="soft" live>
+            <Note live>
               Making a backup… Cameras and alerts go on meanwhile.
             </Note>
           )}

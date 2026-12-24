@@ -5,16 +5,16 @@ import { ScoreBlock } from '../../components/Score'
 import { Button } from '../../components/ui'
 import { cn } from '../../lib/cn'
 import { useStore } from '../../state/context'
+import type { Answer } from '../../state/review'
 import { isPending, subjectById } from '../../state/selectors'
+import { AnswerButtons } from './AnswerButtons'
 import { answeredBy, deletionWarning, sightingName, sightingSentence } from './words'
 
-type Answer = 'confirmed' | 'rejected'
-
-const SAVED_WORDS: Record<Answer, string> = { confirmed: 'it’s them', rejected: 'someone else' }
+const SAVED_WORDS: Record<'confirmed' | 'rejected', string> = { confirmed: 'it’s them', rejected: 'someone else' }
 
 /**
- * The question and the answers. "It's them" and "Someone else" look the same on purpose, so
- * nothing leans towards a match. An answer saves straight away; "Undo" right after, or
+ * The question and the answers, then the score, so the faces are compared before the number
+ * is read. An answer saves straight away; "Undo" right after, or
  * "Change answer" later, puts the sighting back in To check while its photos still exist.
  */
 export function SightingReview({
@@ -54,7 +54,7 @@ export function SightingReview({
       setBusy(false)
     }
   }
-  const save = (status: Answer | 'escalated') => run(() => actions.decideAlert(alert, status, note), false)
+  const save = (status: Answer) => run(() => actions.decideAlert(alert, status, note), false)
   const undo = () => run(() => actions.undoAnswer(alert), true)
   const justSaved = mine !== null && mine.revision === alert.revision
 
@@ -75,7 +75,7 @@ export function SightingReview({
       </p>
     )
   } else if (!pending) {
-    const answer = alert.status as Answer
+    const answer = alert.status as 'confirmed' | 'rejected'
     answers = (
       <div ref={messageRef} tabIndex={-1} role="status" className="flex flex-col gap-3 outline-none">
         <p className="text-large">
@@ -103,19 +103,7 @@ export function SightingReview({
             Back in To check. Answer it again when you’re ready.
           </p>
         )}
-        <div className={cn('flex gap-2', layout === 'column' ? 'flex-col' : 'flex-wrap items-center')}>
-          <Button disabled={busy} onClick={() => void save('confirmed')} className={layout === 'row' ? 'px-[26px]' : undefined}>
-            It’s them
-          </Button>
-          <Button disabled={busy} onClick={() => void save('rejected')} className={layout === 'row' ? 'px-[22px]' : undefined}>
-            Someone else
-          </Button>
-          {alert.status === 'unverified' && (
-            <Button variant="quietText" disabled={busy} onClick={() => void save('escalated')}>
-              Not sure
-            </Button>
-          )}
-        </div>
+        <AnswerButtons layout={layout} busy={busy} notSure={alert.status === 'unverified'} onAnswer={(answer) => void save(answer)} />
       </div>
     )
   }
@@ -124,13 +112,11 @@ export function SightingReview({
     <div
       className={cn(
         'flex min-w-0 gap-6',
-        layout === 'column' ? 'h-full flex-col justify-between' : 'flex-wrap items-center justify-between gap-x-7 gap-y-[18px]',
+        layout === 'column' ? 'flex-col' : 'flex-wrap items-center justify-between gap-x-7 gap-y-[18px]',
       )}
     >
       <div className={cn('min-w-0', layout === 'row' && 'flex-[1_1_260px]')}>
         <h2 className={cn('[overflow-wrap:anywhere] [text-wrap:balance]', titleClass)}>{title}</h2>
-        <ScoreBlock score={alert.similarity} className="mt-4" />
-        <p className="mt-3 text-large text-quiet">{sightingSentence(alert)}</p>
         {alert.status === 'escalated' && (
           <p className="mt-2 font-semibold text-attention-ink">Needs a second look. Anyone can still answer it.</p>
         )}
@@ -143,6 +129,10 @@ export function SightingReview({
             {problem}
           </p>
         )}
+      </div>
+      <div className={cn('min-w-0', layout === 'row' && 'w-full')}>
+        <ScoreBlock score={alert.similarity} className="max-w-[460px]" />
+        <p className="mt-3 text-large text-quiet">{sightingSentence(alert)}</p>
       </div>
     </div>
   )

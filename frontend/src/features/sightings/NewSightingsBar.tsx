@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Button } from '../../components/ui'
 import { useScoreNumber } from '../../components/useScore'
 import { useStore } from '../../state/context'
-import { newSightings, subjectById } from '../../state/selectors'
+import { subjectById, unannounced } from '../../state/selectors'
 import { sightingName } from './words'
 
 /**
@@ -14,7 +14,7 @@ export function NewSightingsBar() {
   const { state, actions } = useStore()
   const navigate = useNavigate()
   const score = useScoreNumber()
-  const fresh = newSightings(state)
+  const fresh = unannounced(state)
   if (fresh.length === 0) return null
 
   const one = fresh.length === 1

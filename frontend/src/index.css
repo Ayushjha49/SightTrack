@@ -3,8 +3,8 @@
 /*
  * Design tokens. Every colour, font, size and corner in the app comes from here;
  * components use the token names (bg-card, text-ink, rounded-card…), never colour codes.
- * Orange (attention*) only ever means "this needs your attention"; the score bar (score) is
- * the one other use.
+ * Orange (attention*) only ever means "this needs your attention". Two older uses in Search
+ * keep it for now: the timeline band (band) and the outline of a face in a photo.
  */
 @theme {
   --color-*: initial;
@@ -20,8 +20,10 @@
   --color-attention-soft: #ffe1d2;
   --color-attention-ink: #b5400f;
   --color-good: #3f6b3f;
-  /* The match score's bar. The same orange, used only to show how similar two faces are. */
-  --color-score: #ff9466;
+  /* The match score's bar: neutral, so a score never looks like an answer. */
+  --color-score: #625a50;
+  /* Where a face was found in a video (Search). */
+  --color-band: #ff9466;
   /* Thin lines: between rows of a card, and the line of a day. */
   --color-rule: #ede8e0;
   --color-day-line: #e4ddd3;
@@ -46,6 +48,19 @@
   --text-subheading--line-height: 1.25;
   --text-subheading--letter-spacing: -0.02em;
   --text-subheading--font-weight: 500;
+  /* The review desk: a small page title, the question, and the score. */
+  --text-greeting: 26px;
+  --text-greeting--line-height: 1.15;
+  --text-greeting--letter-spacing: -0.02em;
+  --text-greeting--font-weight: 500;
+  --text-question: 27px;
+  --text-question--line-height: 1.12;
+  --text-question--letter-spacing: -0.025em;
+  --text-question--font-weight: 500;
+  --text-percent: 46px;
+  --text-percent--line-height: 1;
+  --text-percent--letter-spacing: -0.03em;
+  --text-percent--font-weight: 500;
   --text-body: 16px;
   --text-body--line-height: 1.5;
   --text-large: 17px;
@@ -89,9 +104,16 @@
   }
 }
 
+/* A computer window too short for the full camera picture's words to go under it. */
+@custom-variant short (@media (min-width: 1024px) and (max-height: 799px));
+
 @layer base {
   html {
     background: var(--color-page);
+    /* On a phone, what gets the focus stops above the menu at the bottom, never under it. */
+    @media (max-width: 767px) {
+      scroll-padding-bottom: 96px;
+    }
   }
 
   body {

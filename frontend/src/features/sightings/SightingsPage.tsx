@@ -6,7 +6,7 @@ import type { Alert } from '../../api/types'
 import { ConfirmDialog } from '../../components/Dialog'
 import { Photo } from '../../components/Photo'
 import { useScoreNumber } from '../../components/useScore'
-import { Button, ButtonLink, Disclosure, EmptyState, Field, Note, PageTitle, Select, Switcher, TextInput } from '../../components/ui'
+import { Button, Disclosure, EmptyState, Field, Note, PageTitle, Select, Switcher, TextInput } from '../../components/ui'
 import { cn } from '../../lib/cn'
 import { countWord, dayLabel, formatCount, timeOfDay } from '../../lib/format'
 import { useIsPhone } from '../../lib/useIsPhone'
@@ -14,6 +14,7 @@ import { useStore } from '../../state/context'
 import { subjectById } from '../../state/selectors'
 import { DiscardSighting } from './Discard'
 import { cameraChoices, filterQuery, type Filters, matchesFilters, narrowed, PAGE_SIZE, readFilters, type Show } from './filters'
+import { ReportLink } from './ReportLink'
 import { SightingDetails } from './SightingDetails'
 import { SightingPhotos } from './SightingPhotos'
 import { SightingReview } from './SightingReview'
@@ -200,7 +201,7 @@ function SightingList({
   const [chosen, setChosen] = useState<Set<string>>(new Set())
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [outcome, setOutcome] = useState('')
+  const [outcome, setOutcome] = useState<{ text: string; problem: boolean } | null>(null)
   const picked = list.filter((a) => chosen.has(a.id)).map((a) => a.id) // never one that has left the list
   const toggle = (id: string, on: boolean) => {
     const next = new Set(chosen)
@@ -216,11 +217,11 @@ function SightingList({
     setBusy(true)
     try {
       const result = await actions.discardAlerts(picked)
-      setOutcome(discardResultWords(result))
+      setOutcome({ text: discardResultWords(result), problem: result.kept.length > 0 })
       setChosen(new Set(result.kept)) // what's left chosen is what couldn't be discarded
       if (!result.kept.length) setSelecting(false)
     } catch (error) {
-      setOutcome(error instanceof Error ? error.message : String(error))
+      setOutcome({ text: error instanceof Error ? error.message : String(error), problem: true })
     } finally {
       setBusy(false)
       setAsking(false)
@@ -267,7 +268,7 @@ function SightingList({
                 size="small"
                 variant="quietText"
                 onClick={() => {
-                  setOutcome('')
+                  setOutcome(null)
                   setSelecting(true)
                 }}
               >
@@ -277,8 +278,8 @@ function SightingList({
         </div>
       )}
       {outcome && (
-        <Note tone="soft" live className="mx-3 my-1.5">
-          {outcome}
+        <Note tone={outcome.problem ? 'soft' : 'plain'} live className="mx-3 my-1.5">
+          {outcome.text}
         </Note>
       )}
       {byDay(shown).map(([day, alerts]) => (
@@ -421,17 +422,5 @@ function PhoneSighting({ alert, loading, back }: { alert: Alert | undefined; loa
       <ReportLink alert={alert} />
       <DiscardSighting alert={alert} onDone={() => navigate(back, { replace: true })} />
     </>
-  )
-}
-
-/** Opens the printable report; the browser's print window offers "Save as PDF". */
-function ReportLink({ alert }: { alert: Alert }) {
-  return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <ButtonLink to={`/sightings/${alert.id}/report`} size="small">
-        Save as PDF
-      </ButtonLink>
-      <p className="min-w-0 flex-[1_1_14rem] text-quiet">A printable report of this sighting, for A4 or Letter paper.</p>
-    </div>
   )
 }

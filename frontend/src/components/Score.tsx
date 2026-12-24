@@ -1,45 +1,35 @@
 import { cn } from '../lib/cn'
-import { matchWords } from '../lib/matching'
 import { onBar, scoreTexts } from '../lib/score'
 import { useThresholdNow } from './useScore'
 
 /**
- * The match score in full: the big number with "Strong match" beside it, and a bar from 0 to
- * 100% filled up to the score, with a dark mark at the level needed. A screen reader hears
- * "71% similar, 36% needed".
+ * The match score: the big number, the level needed, and what the score is not. The bar runs
+ * from 0 to 100%, with a dark mark at the level needed. It is neutral and says nothing about
+ * how good the match is. A screen reader hears "71% similar, 36% needed".
  */
-export function ScoreBlock({ score, threshold, className }: { score: number; threshold?: number; className?: string }) {
-  const now = useThresholdNow()
-  const level = threshold ?? now
+export function ScoreBlock({ score, className }: { score: number; className?: string }) {
+  const level = useThresholdNow()
   if (level === null) return null
   const texts = scoreTexts(score, level)
-  const filled = onBar(score)
-  const mark = onBar(level)
   return (
     <div className={cn('min-w-0', className)}>
-      <p className="flex flex-wrap items-baseline gap-x-3">
-        <span className="sr-only">
+      <div className="flex items-center gap-3.5">
+        <p className="sr-only">
           {texts.score} similar, {texts.needed} needed.
-        </span>
-        <span aria-hidden="true" className="text-[40px] leading-none font-medium tracking-[-0.03em]">
+        </p>
+        <span aria-hidden="true" className="flex-none text-percent">
           {texts.score}
         </span>
-        <span className="font-semibold">{matchWords(score, level)}</span>
-      </p>
-      <div aria-hidden="true" className="mt-3">
-        <div className="relative h-2 rounded-full bg-second">
-          <div className="h-full rounded-full bg-score" style={{ width: `${filled}%` }} />
-          <span className="absolute -top-1.5 h-5 w-[3px] -translate-x-1/2 rounded-full bg-ink" style={{ left: `${mark}%` }} />
-        </div>
-        {/* The words under the mark move left as the mark moves right, so they never leave the bar. */}
-        <div className="relative mt-1.5 h-5">
-          <span
-            className="absolute top-0 text-small whitespace-nowrap text-quiet"
-            style={{ left: `${mark}%`, transform: `translateX(-${mark}%)` }}
-          >
+        <div className="min-w-0 text-label text-quiet">
+          <p aria-hidden="true" className="font-semibold text-ink">
             {texts.needed} needed
-          </span>
+          </p>
+          <p>This is similarity, not certainty.</p>
         </div>
+      </div>
+      <div aria-hidden="true" className="relative mt-3.5 h-2 rounded-full bg-second">
+        <div className="h-full rounded-full bg-score" style={{ width: `${onBar(score)}%` }} />
+        <span className="absolute -top-1.5 h-5 w-[3px] -translate-x-1/2 rounded-full bg-ink" style={{ left: `${onBar(level)}%` }} />
       </div>
     </div>
   )

@@ -15,6 +15,8 @@ import type {
   SystemInfo,
 } from '../api/types'
 
+import { answered, EMPTY_REVIEW, openNext, settleReview, undone, type LastAnswer, type ReviewState } from './review'
+
 const FEED_LENGTH = 14
 
 export type QuickScanPhase =
@@ -68,6 +70,8 @@ export interface AppState {
   /** Sightings raised while the app is open that nobody has opened or closed the bar for yet. */
   newSightings: string[]
   toast: { id: number; message: string } | null
+  /** The review desk on Today. Kept here so notes and Undo survive a change of page. */
+  review: ReviewState
 }
 
 export interface Snapshot {
@@ -101,6 +105,12 @@ export type Action =
   | { type: 'quickScanReset' }
   | { type: 'search'; changes: Partial<SearchState> }
   | { type: 'upsertScan'; scan: Scan }
+  | { type: 'review'; changes: Partial<ReviewState> }
+  | { type: 'reviewAnswered'; last: LastAnswer; order: string[] }
+  | { type: 'reviewUndone' }
+  | { type: 'reviewNext'; order: string[] }
+  | { type: 'reviewNote'; id: string; note: string }
+  | { type: 'shownAsNew'; ids: string[] }
 
 const IDLE_QUICK_SCAN: QuickScanState = {
   phase: 'idle',
@@ -134,6 +144,7 @@ export function createInitialState(session: AppState['session'] = 'checking', se
     search: { templateId: null, recordings: [], scanId: null },
     newSightings: [],
     toast: null,
+    review: EMPTY_REVIEW,
   }
 }
 
@@ -226,6 +237,13 @@ function onServer(state: AppState, event: ServerEvent): AppState {
 }
 
 export function reducer(state: AppState, action: Action): AppState {
+  const next = reduce(state, action)
+  if (next.alerts === state.alerts && next.review === state.review) return next
+  const review = settleReview(state.alerts, next.alerts, next.review)
+  return review === next.review ? next : { ...next, review }
+}
+
+function reduce(state: AppState, action: Action): AppState {
   switch (action.type) {
     case 'signedIn':
       return { ...state, session: 'signedIn', sessionEnded: false, operator: action.account.name, role: action.account.role }
@@ -296,5 +314,17 @@ export function reducer(state: AppState, action: Action): AppState {
       return { ...state, search: { ...state.search, ...action.changes } }
     case 'upsertScan':
       return withScan(state, action.scan)
+    case 'review':
+      return { ...state, review: { ...state.review, ...action.changes } }
+    case 'reviewAnswered':
+      return { ...state, review: answered(state.alerts, state.review, action.last, action.order) }
+    case 'reviewUndone':
+      return { ...state, review: undone(state.review) }
+    case 'reviewNext':
+      return { ...state, review: openNext(state.alerts, state.review, action.order) }
+    case 'reviewNote':
+      return { ...state, review: { ...state.review, notes: { ...state.review.notes, [action.id]: action.note } } }
+    case 'shownAsNew':
+      return { ...state, review: { ...state.review, shownAsNew: [...new Set([...state.review.shownAsNew, ...action.ids])] } }
   }
 }

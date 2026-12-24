@@ -122,7 +122,7 @@ export function YourPassword() {
       <PasswordFields password={password} again={again} onPassword={setPassword} onAgain={setAgain} />
       <Problem text={problem} />
       {done && (
-        <Note tone="soft" live>
+        <Note live>
           Your password was changed. Anywhere else you were signed in now needs the new password.
         </Note>
       )}
@@ -323,7 +323,7 @@ function AccountRow({ account, you, onChanged }: { account: AccountDetails; you:
       )}
       <Problem text={problem} />
       {done && (
-        <Note tone="soft" live>
+        <Note live>
           {done}
         </Note>
       )}

@@ -17,6 +17,7 @@ import { useServerEvents } from '../api/events'
 import { announce, newlyRaised, resetAnnouncements } from '../lib/alerting'
 import type { Account, Alert, AlertHours, AlertStatus, ServerEvent, SettingsChanges, SourceKind } from '../api/types'
 import { StoreContext } from './context'
+import { reviewQueue, type Answer } from './review'
 import { createInitialState, reducer, type Action, type AppState } from './reducer'
 
 function message(error: unknown): string {
@@ -43,7 +44,7 @@ function useActions(dispatch: Dispatch<Action>, getState: () => AppState) {
      * Change a sighting's answer. If someone else changed it first, the server refuses (409)
      * and says so: show the newest state and pass its words on.
      */
-    async function changeAnswer(id: string, call: () => Promise<Alert>): Promise<Alert> {
+    async function changeAnswer(id: string, call: () => Promise<Alert>, failed = 'The answer was not saved'): Promise<Alert> {
       let alert
       try {
         alert = await call()
@@ -53,7 +54,7 @@ function useActions(dispatch: Dispatch<Action>, getState: () => AppState) {
           if (fresh) dispatch({ type: 'upsertAlert', alert: fresh })
           throw new Error(error.message)
         }
-        throw new Error(`The answer was not saved: ${message(error)}`)
+        throw new Error(`${failed}: ${message(error)}`)
       }
       dispatch({ type: 'upsertAlert', alert })
       return alert
@@ -94,6 +95,14 @@ function useActions(dispatch: Dispatch<Action>, getState: () => AppState) {
       system: async () => dispatch({ type: 'system', system: await api.system() }),
       subjects: async () => dispatch({ type: 'subjects', subjects: await api.subjects() }),
       recordings: async () => dispatch({ type: 'recordings', recordings: await api.recordings() }),
+    }
+
+    const queueOrder = () => reviewQueue(getState().alerts, getState().review).map((a) => a.id)
+
+    async function decideAlert(shown: Alert, status: Exclude<AlertStatus, 'unverified'>, note: string) {
+      const alert = await changeAnswer(shown.id, () => api.decideAlert(shown.id, status, note, shown.revision))
+      dispatch({ type: 'sawSighting', id: shown.id })
+      return alert
     }
 
     return {
@@ -186,11 +195,7 @@ function useActions(dispatch: Dispatch<Action>, getState: () => AppState) {
       dismissNewSightings: () => dispatch({ type: 'dismissNewSightings' }),
       /** Save an answer. Throws a plain message for the page to show where the answer was given. */
       /** Answer the sighting as shown (its revision). Saved straight away; it can be undone. */
-      decideAlert: async (shown: Alert, status: Exclude<AlertStatus, 'unverified'>, note: string) => {
-        const alert = await changeAnswer(shown.id, () => api.decideAlert(shown.id, status, note, shown.revision))
-        dispatch({ type: 'sawSighting', id: shown.id })
-        return alert
-      },
+      decideAlert,
       /** Load one sighting in full (lists leave out the estimated appearance). */
       loadAlert: async (id: string) => {
         const alert = await api.alert(id)
@@ -199,6 +204,43 @@ function useActions(dispatch: Dispatch<Action>, getState: () => AppState) {
       },
       /** Put an answered sighting back in To check: only the answer shown, never a newer one. */
       undoAnswer: (shown: Alert) => changeAnswer(shown.id, () => api.undoAnswer(shown.id, shown.revision)),
+
+      /** The review desk on Today. */
+      review: {
+        open: (id: string) => dispatch({ type: 'review', changes: { shownId: id, message: '' } }),
+        next: () => dispatch({ type: 'reviewNext', order: queueOrder() }),
+        /** Go through the "Not sure" ones once more. */
+        lookAgain: () => dispatch({ type: 'review', changes: { passed: [], message: '' } }),
+        note: (id: string, note: string) => dispatch({ type: 'reviewNote', id, note }),
+        say: (message: string) => dispatch({ type: 'review', changes: { message } }),
+        shownAsNew: (ids: string[]) => dispatch({ type: 'shownAsNew', ids }),
+        /**
+         * Save an answer, then open the next sighting. Throws a plain message if it wasn't
+         * saved, and the sighting stays open. "Not sure" can't be saved twice: pressed again,
+         * it only moves the sighting to the end and keeps its note as a draft.
+         */
+        answer: async (shown: Alert, answer: Answer, name: string) => {
+          const order = queueOrder()
+          const note = getState().review.notes[shown.id] ?? ''
+          const saved = !(answer === 'escalated' && shown.status === 'escalated')
+          const alert = saved ? await decideAlert(shown, answer, note) : shown
+          dispatch({ type: 'reviewAnswered', last: { alert, name, answer, note, saved, problem: '' }, order })
+        },
+        /** Undo the last answer and open that sighting. If it can't be undone, say why; what is open stays. */
+        undo: async () => {
+          const { last } = getState().review
+          if (!last || last.answer === 'escalated') return false
+          try {
+            await changeAnswer(last.alert.id, () => api.undoAnswer(last.alert.id, last.alert.revision), 'It wasn’t undone')
+            dispatch({ type: 'reviewUndone' })
+            return true
+          } catch (error) {
+            dispatch({ type: 'review', changes: { last: { ...last, problem: message(error) } } })
+            return false
+          }
+        },
+      },
+
       /** Discard sightings (owners). Each one's pictures are deleted first; one whose pictures
        * can't be deleted is kept. Throws a plain message if the request itself fails. */
       discardAlerts: async (ids: string[]) => {

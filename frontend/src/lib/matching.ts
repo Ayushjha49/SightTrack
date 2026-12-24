@@ -1,4 +1,4 @@
-// Plain-language helpers for match strength, false-alarm rates and matching engines.
+// Plain-language helpers for false-alarm rates, matching engines and photo quality.
 
 export const FALSE_ALARM_OPTIONS = [
   { key: 'relaxed', name: 'Relaxed', label: '1 in 20', fpir: 0.05 },
@@ -9,29 +9,6 @@ export const FALSE_ALARM_OPTIONS = [
 export function falseAlarmLabel(fpir: number): string {
   const known = FALSE_ALARM_OPTIONS.find((o) => Math.abs(o.fpir - fpir) < 1e-9)
   return known ? known.label : `1 in ${Math.round(1 / fpir).toLocaleString('en-GB')}`
-}
-
-type MatchBand = 'strong' | 'moderate' | 'near' | 'below'
-
-/** How strong a match is compared with the threshold. */
-function matchBand(similarity: number, threshold: number): MatchBand {
-  const margin = similarity - threshold
-  if (margin < 0) return 'below'
-  if (margin >= 0.12) return 'strong'
-  if (margin >= 0.05) return 'moderate'
-  return 'near'
-}
-
-const BAND_WORDS: Record<MatchBand, string> = {
-  strong: 'Strong match',
-  moderate: 'Fair match',
-  near: 'Weak match',
-  below: 'Weak match',
-}
-
-/** "Strong match", "Fair match" or "Weak match". */
-export function matchWords(similarity: number, threshold: number): string {
-  return BAND_WORDS[matchBand(similarity, threshold)]
 }
 
 export const MODEL_LABELS: Record<string, { name: string; description: string }> = {
