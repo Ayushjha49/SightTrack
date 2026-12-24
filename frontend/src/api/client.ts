@@ -198,9 +198,13 @@ export const media = {
   // hold reused IDs whose old photo is still cached.
   subjectPhoto: (subject: { id: string; added_at: string; main_photo?: number | null }) =>
     `/api/subjects/${subject.id}/photo?v=${encodeURIComponent(subject.added_at)}-${subject.main_photo ?? ''}`,
+  /** The main photo cropped around its face. Only there if it shows exactly one: else 404. */
+  subjectFace: (subject: { id: string; added_at: string; main_photo?: number | null }) =>
+    `/api/subjects/${subject.id}/face.jpg?v=${encodeURIComponent(subject.added_at)}-${subject.main_photo ?? ''}`,
   /** One of a person's photos, by its fixed id (photo ids are never given out again). */
   personPhoto: (subjectId: string, photoId: number) => `/api/subjects/${subjectId}/photos/${photoId}`,
   quickScanPhoto: (id: string) => `/api/quickscans/${id}/photo`,
+  quickScanFace: (id: string) => `/api/quickscans/${id}/face.jpg`,
   searchPhoto: (id: string) => `/api/photo-searches/${id}/photo`,
   alertFace: (id: string, version = '') => `/api/alerts/${id}/face.jpg?v=${version}`,
   alertFrame: (id: string, version = '') => `/api/alerts/${id}/frame.jpg?v=${version}`,

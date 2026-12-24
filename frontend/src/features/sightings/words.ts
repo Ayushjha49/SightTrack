@@ -14,10 +14,16 @@ export function sightingName(alert: Alert, subject: Subject | undefined): string
   return 'a person who has since been removed'
 }
 
+export interface SavedPhoto {
+  /** Cropped around the face. The server has none unless the photo shows exactly one face. */
+  face: string
+  whole: string
+}
+
 /** The saved photo to compare with, if it still exists. */
-export function savedPhoto(alert: Alert, subject: Subject | undefined): string | null {
-  if (subject) return media.subjectPhoto(subject)
-  if (isQuickLook(alert)) return media.quickScanPhoto(alert.subject_id)
+export function savedPhoto(alert: Alert, subject: Subject | undefined): SavedPhoto | null {
+  if (subject) return { face: media.subjectFace(subject), whole: media.subjectPhoto(subject) }
+  if (isQuickLook(alert)) return { face: media.quickScanFace(alert.subject_id), whole: media.quickScanPhoto(alert.subject_id) }
   return null
 }
 

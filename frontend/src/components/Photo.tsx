@@ -4,28 +4,39 @@ import { cn } from '../lib/cn'
 
 /**
  * A real photo (a person, a camera picture, a search result), in colour and unfiltered.
- * It fills its positioned parent, cut to fit unless `whole`. If the picture is missing it shows a plain drawn figure.
+ * It fills its positioned parent, cut to fit unless `whole`. If the picture is missing it shows
+ * all of `instead`, and if that is missing too, a plain drawn figure.
  */
 export function Photo({
-  src,
+  src: wanted,
+  instead,
   alt,
   className,
   whole,
+  onMissing,
 }: {
   src: string | null | undefined
+  /** For a photo cropped around its face: the whole photo, when there is no crop. */
+  instead?: string | null
   alt: string
   className?: string
   /** Show all of the picture, however its shape differs from the box. */
   whole?: boolean
+  /** Told which address couldn't be loaded. */
+  onMissing?: (src: string) => void
 }) {
   const [failed, setFailed] = useState<string | null>(null)
+  const src = wanted && (failed === null || (failed !== wanted && failed !== instead)) ? wanted : instead
   if (!src || failed === src) return <MissingPhoto label={alt} />
   return (
     <img
       src={src}
       alt={alt}
-      onError={() => setFailed(src)}
-      className={cn('absolute inset-0 h-full w-full', whole ? 'object-contain' : 'object-cover', className)}
+      onError={() => {
+        setFailed(src)
+        onMissing?.(src)
+      }}
+      className={cn('absolute inset-0 h-full w-full', whole || src !== wanted ? 'object-contain' : 'object-cover', src === wanted && className)}
     />
   )
 }

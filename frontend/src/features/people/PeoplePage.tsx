@@ -68,7 +68,7 @@ export function PeoplePage() {
             <li key={subject.id}>
               <Link to={`/people/${subject.id}`} className="block h-full rounded-card bg-card px-2.5 pt-2.5 pb-4 hover:bg-selected">
                 <span className="relative block h-[250px] overflow-hidden rounded-photo bg-second">
-                  <Photo src={media.subjectPhoto(subject)} alt="" className="object-[50%_30%]" />
+                  <Photo src={media.subjectFace(subject)} instead={media.subjectPhoto(subject)} alt="" className="max-md:object-contain" />
                 </span>
                 <span className="block px-2 pt-3">
                   <strong className="block text-[19px] leading-tight font-semibold [overflow-wrap:anywhere]">{subject.name}</strong>

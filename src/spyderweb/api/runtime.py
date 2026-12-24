@@ -24,6 +24,7 @@ import numpy as np
 
 from spyderweb.api.annotate import annotate, match_label, to_jpeg
 from spyderweb.api.events import EventBus
+from spyderweb.api.face_crops import FaceCrops
 from spyderweb.api.pages import OpenPages
 from spyderweb.api.photo_searches import FOLDER as SEARCH_PHOTOS
 from spyderweb.api.photo_searches import PhotoSearch, PhotoSearches, SearchFace
@@ -154,6 +155,11 @@ class LockedEngine:
         with self._lock:
             return self._engine.largest_face(image)
 
+    def find_faces(self, image):
+        """Only where the faces are; nothing is embedded."""
+        with self._lock:
+            return self._engine.detector.detect(image)
+
 
 @dataclass
 class QuickScan:
@@ -273,6 +279,7 @@ class Runtime:
         self.photo_searches.start_up()  # none from an earlier run is valid now
         self._engine: LockedEngine | None = None
         self._engine_lock = threading.Lock()
+        self.face_crops = FaceCrops(self._find_faces)
         # One change at a time to the face data that is saved or watched for: adding,
         # changing or removing a person's photos, removing a person, re-arming everyone, and
         # starting or ending a quick look. So a removed face is never put back by a change
@@ -315,6 +322,10 @@ class Runtime:
             if self._engine is None:
                 self._engine = LockedEngine(FaceEngine(self.settings))
             return self._engine
+
+    def _find_faces(self, image: np.ndarray) -> list:
+        engine = self.engine  # its lock is let go before the faces are looked for
+        return engine.find_faces(image)
 
     def warm_up(self) -> None:
         """Load models and arm the watchlist in the background at startup."""
@@ -396,6 +407,7 @@ class Runtime:
                     for quick in list(self.quick_scans.values()):  # the old model's templates
                         self.watchlist.disarm(quick.id)
                         self.quick_scans.pop(quick.id)
+                        self.face_crops.forget(quick.id)
             self.rearm()
         # Scores of different models are not comparable: a new model starts a fresh alert
         # history. Other changes keep each source's cooldown. How long pictures are kept
@@ -489,6 +501,7 @@ class Runtime:
                 )
             self.watchlist.disarm(subject_id)
             self.db.delete_subject(subject_id)
+            self.face_crops.forget(subject_id)
             self.db.log(operator, "Delete subject", subject_id, "Removed with reference photos")
         self.bus.publish("subject", action="deleted", id=subject_id)
 
@@ -551,6 +564,7 @@ class Runtime:
                 target.unlink(missing_ok=True)  # nothing saved: no stray file either
                 raise
             self.watchlist.arm(template)  # replaces the old face data in one step
+            self.face_crops.forget(subject_id)
         self.bus.publish("subject", action="updated", id=subject_id)
         updated = self.db.get_subject(subject_id)
         assert updated is not None
@@ -604,6 +618,7 @@ class Runtime:
                 self.db.log(operator, "Remove photo failed", subject_id, f"Photo {photo_id} kept")
                 raise
             self.watchlist.arm(template)
+            self.face_crops.forget(subject_id)
         self.bus.publish("subject", action="updated", id=subject_id)
         updated = self.db.get_subject(subject_id)
         assert updated is not None
@@ -612,10 +627,30 @@ class Runtime:
     def set_main_photo(self, subject_id: str, photo_id: int, operator: str) -> Subject:
         """The photo shown for the person. Matching uses all their photos either way."""
         self.db.set_main_photo(subject_id, photo_id, operator)
+        self.face_crops.forget(subject_id)
         self.bus.publish("subject", action="updated", id=subject_id)
         updated = self.db.get_subject(subject_id)
         assert updated is not None
         return updated
+
+    def subject_face(self, subject_id: str) -> bytes | None:
+        """The person's main photo cropped around its face; None unless it shows exactly one.
+        KeyError if the person or the photo is gone."""
+
+        def main_photo() -> tuple[object, Path] | None:
+            photos = self.db.list_photos(subject_id)
+            return (photos[0].id, Path(photos[0].path)) if photos else None
+
+        return self.face_crops.get(subject_id, main_photo)
+
+    def quick_scan_face(self, qs_id: str) -> bytes | None:
+        """The same for a quick look photo, while the quick look lasts."""
+
+        def photo() -> tuple[object, Path] | None:
+            quick = self.quick_scans.get(qs_id)
+            return (qs_id, quick.photo) if quick else None
+
+        return self.face_crops.get(qs_id, photo)
 
     def analyze_photo(self, photo: Path) -> dict:
         """Faces in a reference photo with a quality breakdown (Add Subject, step 2)."""
@@ -688,6 +723,7 @@ class Runtime:
             )
         with self._photo_lock:  # a re-arm running now can't put it back
             self.quick_scans.pop(qs_id, None)
+            self.face_crops.forget(qs_id)
             self.watchlist.disarm(qs_id)
         self.db.log(
             operator, "Quick scan", "(unsaved photo)", f"{qs_id} discarded · live watch disarmed"

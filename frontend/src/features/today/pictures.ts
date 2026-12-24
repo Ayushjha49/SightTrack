@@ -11,19 +11,30 @@ export interface Picture {
   caption: string
 }
 
+export interface SavedPicture extends Picture {
+  /** Only when `src` is cropped around the face: the whole photo it comes from. */
+  whole: string | null
+}
+
 export interface SightingPictures {
-  saved: Picture
+  saved: SavedPicture
   seen: Picture
   scene: Picture
 }
 
-/** `short`: on a phone the caption gives only the date of an earlier day; the time is by the camera. */
-export function picturesOf(alert: Alert, subject: Subject | undefined, short: boolean): SightingPictures {
+/**
+ * `noCrop`: the address of a crop that turned out not to be there, so the whole photo shows.
+ * `short`: on a phone the caption gives only the date of an earlier day; the time is by the camera.
+ */
+export function picturesOf(alert: Alert, subject: Subject | undefined, short: boolean, noCrop: string | null): SightingPictures {
   const quickLook = !subject && isQuickLook(alert)
+  const photo = savedPhoto(alert, subject)
+  const cropped = photo !== null && photo.face !== noCrop
   const kept = (src: string) => (alert.photos_deleted ? null : src)
   return {
     saved: {
-      src: savedPhoto(alert, subject),
+      src: photo && (cropped ? photo.face : photo.whole),
+      whole: cropped ? photo.whole : null,
       alt: `Saved photo of ${sightingName(alert, subject)}`,
       caption: quickLook ? 'Quick look photo' : 'Saved photo',
     },
@@ -44,8 +55,8 @@ export function picturesOf(alert: Alert, subject: Subject | undefined, short: bo
 const MOST_CUT = 0.15
 
 /**
- * Whether a photo may fill its box. A saved photo is the original upload and nothing says where
- * the face is, so a photo of a very different shape is shown whole instead.
+ * Whether a photo may fill its box. Nothing says where the face is in a saved photo that isn't
+ * cropped, so one of a very different shape is shown whole instead.
  */
 export function mayFill(photo: { width: number; height: number }, box: { width: number; height: number }): boolean {
   const a = photo.width / photo.height

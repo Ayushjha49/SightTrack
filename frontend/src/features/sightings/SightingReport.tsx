@@ -20,7 +20,14 @@ const ANSWERS: Record<Alert['status'], string> = {
   unanswered: 'Not answered',
 }
 
-type Picture = { key: string; src: string | null; alt: string; caption: string }
+type Picture = {
+  key: string
+  src: string | null
+  /** Used when `src` can't be loaded: the whole saved photo, when it isn't cropped. */
+  instead?: string
+  alt: string
+  caption: string
+}
 
 /**
  * A sighting on one page, for A4 or Letter paper. It opens the browser's print window once
@@ -48,11 +55,13 @@ export function SightingReport() {
   }, [alertId])
 
   const subject = alert ? subjectById(state, alert.subject_id) : undefined
+  const saved = alert && savedPhoto(alert, subject)
   const pictures: Picture[] = alert
     ? [
         {
           key: 'saved',
-          src: savedPhoto(alert, subject),
+          src: saved?.face ?? null,
+          instead: saved?.whole,
           alt: 'The saved photo',
           caption: isQuickLook(alert) ? 'Quick look photo' : subject ? 'Saved photo' : 'Saved photo (removed with the person)',
         },
@@ -175,8 +184,9 @@ function ReportPicture({
   className?: string
   onSettled: () => void
 }) {
-  const [failed, setFailed] = useState(false)
-  const missing = !picture.src || failed
+  const [failed, setFailed] = useState<string[]>([])
+  const src = [picture.src, picture.instead].find((s) => s && !failed.includes(s))
+  const missing = !src
   return (
     <figure className={cn('flex min-w-0 flex-col gap-1.5 [break-inside:avoid]', className)}>
       <div className={cn('relative overflow-hidden rounded-photo bg-second', missing && 'print:border print:border-field', boxClass)}>
@@ -184,13 +194,13 @@ function ReportPicture({
           <p className="absolute inset-0 flex items-center justify-center p-3 text-center text-quiet">Photo not available</p>
         ) : (
           <img
-            src={picture.src!}
+            src={src}
             alt={picture.alt}
-            className={cn('absolute inset-0 h-full w-full', fit)}
+            className={cn('absolute inset-0 h-full w-full', src === picture.instead ? 'object-contain' : fit)}
             onLoad={onSettled}
             onError={() => {
-              setFailed(true)
-              onSettled()
+              setFailed([...failed, src])
+              if (src === picture.instead || !picture.instead) onSettled() // nothing left to try
             }}
           />
         )}

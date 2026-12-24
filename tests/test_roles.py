@@ -33,6 +33,7 @@ STAFF_ROUTES = {
     ("GET", "/api/quickscans"),
     ("POST", "/api/quickscans"),
     ("GET", "/api/quickscans/x/photo"),
+    ("GET", "/api/quickscans/x/face.jpg"),
     ("DELETE", "/api/quickscans/x"),
     ("POST", "/api/photo-searches"),  # searching with a photo: staff too
     ("POST", "/api/photo-searches/x/face"),
@@ -46,6 +47,7 @@ STAFF_ROUTES = {
     ("GET", "/api/subjects"),
     ("GET", "/api/subjects/X-1"),
     ("GET", "/api/subjects/X-1/photo"),
+    ("GET", "/api/subjects/X-1/face.jpg"),
     ("GET", "/api/subjects/X-1/photos/X-1"),
 }
 PUBLIC = {

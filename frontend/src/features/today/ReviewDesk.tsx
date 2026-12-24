@@ -6,6 +6,7 @@ import { Button, Card, Note } from '../../components/ui'
 import { cn } from '../../lib/cn'
 import { durationWords, formatCount, seenLabel } from '../../lib/format'
 import { useIsPhone } from '../../lib/useIsPhone'
+import { useStillPointer } from '../../lib/useStillPointer'
 import { useStore } from '../../state/context'
 import { reviewQueue, type Answer, type LastAnswer } from '../../state/review'
 import { isPending, newSightings, subjectById } from '../../state/selectors'
@@ -55,6 +56,7 @@ export function ReviewDesk({ greeting }: { greeting: string }) {
   const top = useRef<HTMLDivElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const openedAt = useRef(0)
+  const holdPointer = useStillPointer()
 
   // Coming back to Today after the open sighting was answered on another page: go on.
   useEffect(() => {
@@ -86,12 +88,14 @@ export function ReviewDesk({ greeting }: { greeting: string }) {
   }, [message])
 
   /** After the open sighting changes by an answer: focus its question, at the top of the desk. */
-  const goToQuestion = () =>
+  const goToQuestion = () => {
+    holdPointer()
     requestAnimationFrame(() => {
       heading.current?.focus({ preventScroll: true })
       const at = top.current?.getBoundingClientRect().top ?? 0
       if (at < 0 || at > window.innerHeight / 2) top.current?.scrollIntoView({ block: 'start' })
     })
+  }
 
   const answer = async (choice: Answer) => {
     if (saving || !shown || !isPending(shown) || performance.now() - openedAt.current < SETTLE_MS) return
@@ -206,7 +210,8 @@ export function ReviewDesk({ greeting }: { greeting: string }) {
   const newCount = fresh.length
   const cameraBars = state.sources.filter(computerCameraOn).length
   const subject = shown && subjectById(state, shown.subject_id)
-  const pictures = shown && picturesOf(shown, subject, isPhone)
+  const [noCrop, setNoCrop] = useState<string | null>(null) // a crop that isn't there
+  const pictures = shown && picturesOf(shown, subject, isPhone, noCrop)
   const wall = 'rounded-card bg-ink p-2 md:p-3.5'
 
   return (
@@ -251,12 +256,12 @@ export function ReviewDesk({ greeting }: { greeting: string }) {
             {!isPhone && <ReviewQueue queue={queue} shownId={shownId} isNew={new Set(fresh.map((a) => a.id))} busy={saving !== null} onOpen={open} />}
             {isPhone ? (
               <div className={wall}>
-                <DeskFaces pictures={pictures} short={lines > 2 && review.last !== null} onEnlarge={enlarge('faces')} />
+                <DeskFaces pictures={pictures} short={lines > 2 && review.last !== null} onNoCrop={setNoCrop} onEnlarge={enlarge('faces')} />
               </div>
             ) : (
               <div className={cn(wall, 'min-h-0 min-w-0')}>
                 <div className="@container-[size] grid h-full grid-rows-[minmax(0,1fr)_auto] gap-3">
-                  <DeskFaces pictures={pictures} short={false} onEnlarge={enlarge('faces')} />
+                  <DeskFaces pictures={pictures} short={false} onNoCrop={setNoCrop} onEnlarge={enlarge('faces')} />
                   <DeskScene picture={pictures.scene} onEnlarge={enlarge('scene')} />
                 </div>
               </div>
@@ -300,6 +305,7 @@ export function ReviewDesk({ greeting }: { greeting: string }) {
             open={picture && !stale ? picture.which : null}
             title={picture?.which === 'scene' ? 'Full camera picture' : `Is this ${nameOf(shown)}?`}
             pictures={pictures}
+            onNoCrop={setNoCrop}
             onClose={closePicture}
           />
         </>

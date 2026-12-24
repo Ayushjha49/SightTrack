@@ -114,6 +114,7 @@ function PersonRow({
   const first = person.alerts[0]
   const subject = subjectById(state, person.subjectId)
   const name = capital(sightingName(first, subject))
+  const saved = savedPhoto(first, subject)
   const panel = useId()
   return (
     <li className="border-t border-rule first:border-t-0">
@@ -125,7 +126,7 @@ function PersonRow({
         className="flex w-full cursor-pointer flex-wrap items-center gap-x-3.5 gap-y-3 py-4 text-left md:flex-nowrap md:gap-x-5"
       >
         <span className="relative h-[88px] w-[72px] flex-none overflow-hidden rounded-photo bg-second">
-          <Photo src={savedPhoto(first, subject)} alt="" />
+          <Photo src={saved?.face} instead={saved?.whole} alt="" />
         </span>
         {/* On a phone the name takes the rest of the first line; the day line and "Open" go under it. */}
         <span className="min-w-0 basis-[calc(100%-86px)] md:w-[260px] md:flex-none md:basis-auto">

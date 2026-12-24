@@ -16,6 +16,7 @@ from spyderweb.api.deps import (
     PHOTO_TYPES,
     account,
     discard_upload,
+    face_crop,
     not_found,
     operator,
     runtime,
@@ -316,6 +317,13 @@ def quick_scan_photo(qs_id: str, rt: Runtime = Depends(runtime)) -> FileResponse
     if quick is None:
         raise not_found("Quick scan")
     return FileResponse(quick.photo)
+
+
+@router.get("/quickscans/{qs_id}/face.jpg")
+@staff_too
+def quick_scan_face(qs_id: str, rt: Runtime = Depends(runtime)) -> Response:
+    """The quick look photo cropped around its face; 404 unless it shows exactly one."""
+    return face_crop(lambda: rt.quick_scan_face(qs_id))
 
 
 @router.delete("/quickscans/{qs_id}", status_code=204)

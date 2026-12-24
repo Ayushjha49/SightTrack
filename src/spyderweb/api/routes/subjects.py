@@ -5,13 +5,14 @@ from __future__ import annotations
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
 from spyderweb.api.auth import staff_too
 from spyderweb.api.deps import (
     PHOTO_TYPES,
     discard_upload,
+    face_crop,
     not_found,
     operator,
     runtime,
@@ -85,6 +86,13 @@ def subject_photo(subject_id: str, rt: Runtime = Depends(runtime)) -> FileRespon
     # Subject IDs are never reused, but the browser still revalidates (ETag) every time so a
     # photo is never served stale from its cache.
     return FileResponse(subject.photos[0], headers={"Cache-Control": "no-cache"})
+
+
+@router.get("/subjects/{subject_id}/face.jpg")
+@staff_too
+def subject_face(subject_id: str, rt: Runtime = Depends(runtime)) -> Response:
+    """The main photo cropped around its face; 404 unless it shows exactly one."""
+    return face_crop(lambda: rt.subject_face(subject_id))
 
 
 @router.get("/subjects/{subject_id}/photos/{photo_id}")
