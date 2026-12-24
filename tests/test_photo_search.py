@@ -535,3 +535,32 @@ def test_a_search_where_every_face_was_unclear_says_so(client, tmp_path, monkeyp
     )
     # The page says the faces were too unclear to compare, not that none was close enough.
     assert scan["faces_unclear"] == 9 and scan["result"]["faces_searched"] == 0
+
+
+def test_the_best_score_and_its_picture_read_the_same(client, tmp_path, monkeypatch):
+    # 0.51551 rounded once to 0.516 and once, after rounding to 0.5155, to 0.515. Both now
+    # come from the same rounded value, and the pictures come in the order of their times.
+    from spyderweb.types import SearchResult, TrackCandidate
+
+    def match(rank, score, start, best):
+        return TrackCandidate(
+            "Lobby.mp4", rank, 0, best, score, 0.8, rank, (0, 0, 9, 9), start, best
+        )
+
+    found = [match(1, 0.51551, 0.0, 7.0), match(2, 0.45, 1.0, 6.0), match(3, 0.4, 2.0, 2.5)]
+    result = SearchResult("s", "PS-x", "arcface_r50", 0.36, 0.01, 30, 0.51551, found)
+    monkeypatch.setattr(
+        runtime_module, "load_or_index", lambda *a, **k: ([], SimpleNamespace(faces_rejected=0))
+    )
+    monkeypatch.setattr(runtime_module, "search_tracks", lambda *a, **k: result)
+    monkeypatch.setattr(runtime_module, "video_info", lambda p: SimpleNamespace(duration_s=10.0))
+    body = give_photo(client).json()
+    scan = finished(
+        client, search(client, body["id"], [add_video(client.rt, tmp_path)]).json()["id"]
+    )
+
+    shown = scan["result"]
+    by_rank = {c["rank"]: c for c in shown["candidates"]}
+    [appearance] = shown["appearances"]
+    assert shown["best_score"] == by_rank[appearance["best_rank"]]["score"] == appearance["score"]
+    assert [by_rank[r]["time_s"] for r in appearance["ranks"]] == [2.5, 6.0, 7.0]

@@ -195,6 +195,19 @@ def test_the_gap_uses_start_and_end_times_when_a_match_has_them():
     assert (appearance.start_s, appearance.end_s) == (0.0, 33.0)
 
 
+def test_the_pictures_of_an_appearance_are_in_the_order_of_their_times():
+    # Each picture shows its best moment, which need not follow the order the tracks began:
+    # this track starts at 0 s but its picture is from 7 s, after the next one's at 6 s.
+    early_start = match(1, 0.0, 8.0, best=7.0)
+    later_start = match(2, 1.0, 6.5, best=6.0)
+    third = match(3, 2.0, 3.0, best=2.5)
+
+    [appearance] = group_appearances([early_start, later_start, third])
+
+    assert [m.best_timestamp_s for m in appearance.members] == [2.5, 6.0, 7.0]
+    assert (appearance.start_s, appearance.end_s) == (0.0, 8.0)
+
+
 def test_matches_in_two_videos_are_never_one_appearance():
     matches = [match(1, 3.0, 4.0, video="a.mp4"), match(2, 3.5, 4.0, score=0.7, video="b.mp4")]
 

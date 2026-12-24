@@ -97,7 +97,7 @@ def group_appearances(
             start_s=min(_span(c)[0] for c in g),
             end_s=max(_span(c)[1] for c in g),
             best=max(g, key=lambda c: (c.score, -c.rank)),
-            members=tuple(g),
+            members=tuple(sorted(g, key=lambda c: (c.best_timestamp_s, c.rank))),
         )
         for g in groups
     ]

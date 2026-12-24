@@ -937,7 +937,8 @@ class Runtime:
                 "threshold": result.threshold,
                 "target_fpir": result.target_fpir,
                 "faces_searched": result.faces_searched,
-                "best_score": result.best_score,
+                # Rounded like each match's score, so the two always read the same.
+                "best_score": None if result.best_score is None else round(result.best_score, 4),
                 "limit": result.limit,  # appearances shown at first; the rest on "Show more"
                 "candidates": [
                     {

@@ -514,10 +514,13 @@ function Timeline({ name, appearances, video }: { name: string; appearances: App
               role="img"
               aria-label={`Possible sighting ${i + 1}: ${spanWords(a)}`}
               className="absolute -top-5 bottom-0 flex flex-col items-center"
-              style={{ left: `${left}%`, width: `${width}%`, minWidth: 2, transform: width ? undefined : 'translateX(-1px)' }}
+              style={{ left: `${left}%`, width: `${width}%`, minWidth: 8, transform: width ? undefined : 'translateX(-4px)' }}
             >
-              <span className="text-small font-semibold">{i + 1}</span>
-              <span className="w-full min-w-0.5 flex-1 rounded-[2px] bg-ink" />
+              {/* The number sits above the band in dark ink, never on the colour. */}
+              <span className="text-small leading-5 font-semibold text-ink">{i + 1}</span>
+              <span className="flex w-full flex-1 items-center">
+                <span className="h-2 w-full rounded-full bg-score" />
+              </span>
             </span>
           )
         })}

@@ -62,7 +62,7 @@ class Appearance:
     start_s: float
     end_s: float
     best: TrackCandidate  # its highest score: the card's picture
-    members: tuple[TrackCandidate, ...]  # in time order
+    members: tuple[TrackCandidate, ...]  # by the time of each one's picture
 
 
 @dataclass(frozen=True)
