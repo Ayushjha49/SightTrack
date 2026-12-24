@@ -43,11 +43,12 @@ export function AppShell() {
 function TopBar() {
   const owner = useIsOwner()
   return (
-    <header className="flex flex-wrap items-center justify-between gap-x-7 gap-y-1">
-      <Link to="/" className="inline-flex min-h-[44px] items-center text-[21px] font-semibold tracking-[-0.03em] md:text-[24px]">
+    // Between 768 and 1023px the gaps grow with the window, so everything stays on one line.
+    <header className="flex flex-wrap items-center justify-between gap-x-7 gap-y-1 md:max-lg:flex-nowrap md:max-lg:gap-x-3">
+      <Link to="/" className="inline-flex min-h-[44px] items-center text-[21px] font-semibold tracking-[-0.03em] lg:text-[24px]">
         {APP_NAME}
       </Link>
-      <nav aria-label="Main" className="hidden flex-wrap gap-x-[30px] md:flex">
+      <nav aria-label="Main" className="hidden gap-x-[clamp(11px,calc(7.4vw-46px),30px)] md:flex">
         {MAIN_LINKS.map((link) => (
           <NavLink
             key={link.to}
@@ -64,9 +65,9 @@ function TopBar() {
           </NavLink>
         ))}
       </nav>
-      <div className="hidden items-center gap-7 md:flex">
+      <div className="hidden flex-none items-center gap-3 md:flex lg:gap-7">
         {owner && (
-          <Link to="/add" className="inline-flex min-h-[44px] items-center font-semibold">
+          <Link to="/add" className="inline-flex min-h-[44px] items-center font-semibold whitespace-nowrap">
             Add a person
           </Link>
         )}

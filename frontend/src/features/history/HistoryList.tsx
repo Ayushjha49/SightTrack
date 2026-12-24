@@ -100,15 +100,14 @@ export function HistoryList({
           </p>
         ))}
       {list.length > 0 && (
-        <div className="flex min-h-[44px] flex-none flex-wrap items-center justify-between gap-x-3 px-2">
+        <div className={cn('flex flex-none flex-wrap items-center justify-between gap-x-3 px-2', owner && 'min-h-[44px]')}>
+          {/* The number found is beside the title; here only what that doesn't say. */}
           <p className="text-label text-quiet" aria-live="polite">
             {selecting
               ? picked.length
                 ? `${countWord(picked.length)} chosen`
                 : 'Choose sightings to discard'
-              : list.length === 1
-                ? 'One sighting'
-                : `${shown.length < list.length ? `${shown.length} of ` : ''}${formatCount(list.length)} sightings`}
+              : more > 0 && `${formatCount(shown.length)} of ${formatCount(list.length)}`}
           </p>
           {owner &&
             (selecting ? (

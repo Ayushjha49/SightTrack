@@ -50,7 +50,7 @@ export function HistoryPage() {
       <div className="flex min-h-[34px] flex-none flex-wrap items-baseline gap-x-3 md:-mb-1 md:min-h-11 md:items-center">
         <h1 className="text-greeting">History</h1>
         {!loading && !nothing && (
-          <p className="text-large text-quiet">
+          <p aria-live="polite" aria-atomic="true" className="text-large text-quiet">
             {formatCount(list.length)} {plural(list.length, 'sighting', 'sightings')}
           </p>
         )}
