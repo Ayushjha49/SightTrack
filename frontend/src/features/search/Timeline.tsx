@@ -122,13 +122,14 @@ export function Timeline({
           if (!item) return null
           const text = clock(item.start_s)
           const width = text.length * 9 + 14
-          const middle = mark.left + mark.width / 2
+          // Above where the chosen one starts, which in a joined mark is not where the mark starts.
+          const start = item.start_position * line
           return (
             <span
               key="chosen"
               aria-hidden="true"
               className="pointer-events-none absolute top-0 rounded-[7px] bg-ink text-center text-small leading-[22px] font-semibold text-card"
-              style={{ width, left: Math.min(line - width, Math.max(0, middle - width / 2)) }}
+              style={{ width, left: Math.min(line - width, Math.max(0, start - width / 2)) }}
             >
               {text}
             </span>
