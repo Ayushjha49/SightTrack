@@ -81,27 +81,32 @@ export function fullDateTime(iso: string | null | undefined): string {
   return `${date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}, ${date.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true })}`
 }
 
-/** "12 seconds", "under a second", "2 minutes 5 seconds", "1 hour 5 minutes". */
-export function durationWords(seconds: number): string {
-  const s = Math.round(seconds)
-  if (s < 1) return 'under a second'
-  if (s < 60) return `${s} second${s === 1 ? '' : 's'}`
-  const m = Math.floor(s / 60)
-  if (m >= 60) {
-    const h = Math.floor(m / 60)
-    const over = m % 60 ? ` ${m % 60} minute${m % 60 === 1 ? '' : 's'}` : ''
-    return `${h} hour${h === 1 ? '' : 's'}${over}`
-  }
-  const rest = s % 60
-  const minutes = `${m} minute${m === 1 ? '' : 's'}`
-  return rest ? `${minutes} ${rest} second${rest === 1 ? '' : 's'}` : minutes
+/** A time or length in a video as whole hours, minutes and seconds: always the nearest second. */
+export function hoursMinutesSeconds(seconds: number): [number, number, number] {
+  const s = Math.max(0, Math.round(seconds))
+  return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60]
 }
 
-/** A point in a video as "2 min 14 s" or "45 s". */
+/** "12 seconds", "under a second", "2 minutes 5 seconds", "1 hour 5 minutes". */
+export function durationWords(seconds: number): string {
+  const parts = hoursMinutesSeconds(seconds).map((n, i) => {
+    const unit = ['hour', 'minute', 'second'][i]
+    return n ? `${n} ${unit}${n === 1 ? '' : 's'}` : ''
+  })
+  return parts.filter(Boolean).join(' ') || 'under a second'
+}
+
+/** A point in a video as "1 h 2 min 14 s", "2 min 14 s" or "45 s": what a screen reader says for "2:14". */
 export function videoTimeWords(seconds: number): string {
-  const s = Math.floor(seconds)
-  const m = Math.floor(s / 60)
-  return m ? `${m} min ${String(s % 60).padStart(2, '0')} s` : `${s} s`
+  const [h, m, s] = hoursMinutesSeconds(seconds)
+  return `${h ? `${h} h ` : ''}${h || m ? `${m} min ` : ''}${s} s`
+}
+
+/** A point in a video as "2:14", or "1:02:14" after an hour. */
+export function clock(seconds: number): string {
+  const [h, m, s] = hoursMinutesSeconds(seconds)
+  const two = (n: number) => String(n).padStart(2, '0')
+  return h ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`
 }
 
 const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten']

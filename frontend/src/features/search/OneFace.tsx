@@ -2,12 +2,12 @@ import { useRef, useState, type ReactNode } from 'react'
 
 import { media } from '../../api/client'
 import type { Appearance, Scan } from '../../api/types'
+import { clock, videoTimeWords } from '../../lib/format'
 import { scoreTexts } from '../../lib/score'
 import { DeskFaces } from '../today/DeskPictures'
 import { EnlargedPictures } from '../today/EnlargedPictures'
 import type { SightingPictures } from '../today/pictures'
 import { useLookedFor } from './names'
-import { clock } from './marks'
 
 /** With one result, the photo looked for is beside the face that was found. */
 export function OneFace({
@@ -15,6 +15,7 @@ export function OneFace({
   appearance,
   span,
   video,
+  foundAt,
   children,
 }: {
   scan: Scan
@@ -22,6 +23,8 @@ export function OneFace({
   span: string
   /** Which video it is in, when several were searched. */
   video: string | null
+  /** When the picture shown is from, in seconds: not when the sighting starts. */
+  foundAt: number
   children: ReactNode
 }) {
   const person = useLookedFor()(scan.template_id)
@@ -31,8 +34,8 @@ export function OneFace({
   const cropped = person.face !== null && person.face !== noCrop
   const found = {
     src: media.candidateFace(scan.id, appearance.best_rank),
-    alt: `Face found at ${clock(appearance.start_s)}`,
-    caption: `Found at ${clock(appearance.start_s)}`,
+    alt: `Face found at ${videoTimeWords(foundAt)}`,
+    caption: `Found at ${clock(foundAt)}`,
   }
   const pictures: SightingPictures = {
     saved: {

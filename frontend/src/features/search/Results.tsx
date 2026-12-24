@@ -5,12 +5,12 @@ import type { Appearance, Candidate, Scan } from '../../api/types'
 import { Photo } from '../../components/Photo'
 import { Button, Disclosure } from '../../components/ui'
 import { cn } from '../../lib/cn'
-import { countWord, formatCount, formatPercent, plural, videoTimeWords } from '../../lib/format'
+import { clock, countWord, formatCount, formatPercent, plural, videoTimeWords } from '../../lib/format'
 import { scoreTexts } from '../../lib/score'
 import { keyOf, useVideoNames } from './names'
 import { OneFace } from './OneFace'
 import { SearchNumbers } from './SearchNumbers'
-import { clock, joinMarks, type Mark } from './marks'
+import { joinMarks, type Mark } from './marks'
 import { Timeline } from './Timeline'
 import { useMarkSize, useWidth } from './useMarkSize'
 
@@ -220,7 +220,7 @@ export function Results({ scan }: { scan: Scan }) {
       </section>
 
       {only ? (
-        <OneFace scan={scan} appearance={picked} span={spanClock(picked)} video={several ? videos.one(keyOf(picked)) : null}>
+        <OneFace scan={scan} appearance={picked} span={spanClock(picked)} video={several ? videos.one(keyOf(picked)) : null} foundAt={byRank.get(picked.best_rank)?.time_s ?? picked.start_s}>
           {togglePictures(picked)}
           {open.has(picked.best_rank) && pictures(picked)}
         </OneFace>
@@ -314,7 +314,7 @@ export function Results({ scan }: { scan: Scan }) {
                     return (
                       <tr key={rank} className="border-t border-second">
                         <td className="py-2 pr-4">{i + 1}</td>
-                        <td className="py-2 pr-4">{videoTimeWords(c.time_s)}</td>
+                        <td className="py-2 pr-4">{clock(c.time_s)}</td>
                         <td className="py-2 pr-4">{c.score.toFixed(3)}</td>
                         <td className="py-2 pr-4">{formatPercent(c.quality)}</td>
                         <td className="py-2">{videos.one(keyOf(c))}</td>

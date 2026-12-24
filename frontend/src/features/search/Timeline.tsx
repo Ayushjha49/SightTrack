@@ -2,8 +2,8 @@ import { useState, type KeyboardEvent } from 'react'
 
 import type { Appearance } from '../../api/types'
 import { cn } from '../../lib/cn'
-import { durationWords, formatCount, videoTimeWords } from '../../lib/format'
-import { bandOf, clock, type Mark, timesUnder } from './marks'
+import { clock, durationWords, formatCount, videoTimeWords } from '../../lib/format'
+import { bandOf, type Mark, timesUnder } from './marks'
 
 /** Room above the marks for the time of the chosen one. */
 const CHOSEN_ROOM = 26
@@ -141,7 +141,7 @@ export function Timeline({
             {clock(t)}
           </span>
         ))}
-        <span className="absolute right-0">{duration < 1 ? `${duration.toFixed(1)} s` : clock(duration)}</span>
+        <span className="absolute right-0">{Math.round(duration) > 0 && clock(duration)}</span>
       </div>
     </figure>
   )

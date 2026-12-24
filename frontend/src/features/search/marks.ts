@@ -56,14 +56,6 @@ export function bandOf(mark: Mark, line: number, shortest: number) {
   return pressable(mark.from, mark.to, line, shortest)
 }
 
-/** A point in a video as "8:02", or "1:08:02" after an hour. */
-export function clock(seconds: number): string {
-  const s = Math.max(0, Math.floor(seconds))
-  const two = (n: number) => String(n).padStart(2, '0')
-  const [h, m] = [Math.floor(s / 3600), Math.floor(s / 60) % 60]
-  return h ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`
-}
-
 const STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200]
 
 /** Round times to write under the line, at least `apart` pixels from each other and from the end. */
