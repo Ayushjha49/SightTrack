@@ -1,10 +1,10 @@
 // Look for someone in saved videos: choose who and which videos, follow progress, see results.
 
-import { useRef, useState, type ReactNode } from 'react'
+import { Fragment, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 import { media } from '../../api/client'
-import type { Candidate, Recording, Scan } from '../../api/types'
+import type { Appearance, Recording, Scan } from '../../api/types'
 import { ConfirmDialog } from '../../components/Dialog'
 import { Photo } from '../../components/Photo'
 import { Button, Details, Disclosure, Note, PageTitle, ProgressBar, Select, Switcher } from '../../components/ui'
@@ -314,58 +314,120 @@ function Finished({ scan }: { scan: Scan }) {
       </div>
     )
   }
-  return scan.result.candidates.length > 0 ? <Results scan={scan} again={again} /> : <NoMatch scan={scan} again={again} />
+  return scan.result.candidates.length > 0 ? <Results key={scan.id} scan={scan} again={again} /> : <NoMatch scan={scan} again={again} />
+}
+
+/** "0 s to 10 s", or "4 s" when it starts and ends in the same second. */
+function spanWords(a: Appearance): string {
+  const from = videoTimeWords(a.start_s)
+  const to = videoTimeWords(a.end_s)
+  return from === to ? from : `${from} to ${to}`
 }
 
 function Results({ scan, again }: { scan: Scan; again: ReactNode }) {
   const videos = useVideoNames()
   const result = scan.result!
-  const { candidates } = result
-  const videoKeys = [...new Set(candidates.map((c) => c.video))]
+  const { candidates, appearances } = result
+  const byRank = new Map(candidates.map((c) => [c.rank, c]))
+  const [open, setOpen] = useState<ReadonlySet<number>>(new Set())
+  const videoKeys = [...new Set(appearances.map((a) => a.video))]
   const severalVideos = videoKeys.length > 1
+  const inVideo = (video: string) => (severalVideos ? `, ${videos.one(video)}` : '')
   // The search's own match level: the one this search was decided with.
-  const captionWords = (c: Candidate) => {
-    const words = `${matchWords(c.score, result.threshold)} ${scoreTexts(c.score, result.threshold).score}`
-    return severalVideos ? `${words}, ${videos.one(c.video)}` : words
-  }
+  const score = (value: number) => scoreTexts(value, result.threshold).score
+  const toggle = (key: number) =>
+    setOpen((now) => {
+      const next = new Set(now)
+      if (!next.delete(key)) next.add(key)
+      return next
+    })
   return (
     <>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
         <div className="min-w-0">
           <h2 className="text-[30px] leading-[1.15] font-medium tracking-[-0.035em]">
-            {countWord(candidates.length)} possible {plural(candidates.length, 'sighting', 'sightings')}
+            {countWord(appearances.length)} possible {plural(appearances.length, 'sighting', 'sightings')}
           </h2>
           <p className="mt-1.5 text-quiet">{videos.many(videoKeys)}. Check each one before you rely on it.</p>
         </div>
         {again}
       </div>
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-2.5">
-        {candidates.map((c) => (
-          <li key={c.rank} className="flex min-w-0 flex-col gap-2">
-            <div className="relative aspect-[4/5] overflow-hidden rounded-card bg-second">
-              <Photo
-                src={media.candidateFace(scan.id, c.rank)}
-                alt={`Face found at ${videoTimeWords(c.time_s)}${severalVideos ? ` in ${videos.one(c.video)}` : ''}`}
-              />
-            </div>
-            {/* The words go under the picture, so nothing covers the face. */}
-            <p className="min-w-0 text-label">
-              <strong className="block font-semibold">{videoTimeWords(c.time_s)}</strong>
-              <span className="block [overflow-wrap:anywhere]">{captionWords(c)}</span>
-            </p>
-          </li>
-        ))}
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-x-2.5 gap-y-4">
+        {appearances.map((a, i) => {
+          const isOpen = open.has(a.best_rank)
+          const allId = `${scan.id}-appearance-${a.best_rank}`
+          return (
+            <Fragment key={a.best_rank}>
+              <li className="flex min-w-0 flex-col gap-2">
+                <div className="relative aspect-[4/5] overflow-hidden rounded-card bg-second">
+                  <Photo
+                    src={media.candidateFace(scan.id, a.best_rank)}
+                    alt={`Closest face of possible sighting ${i + 1}, ${spanWords(a)}${severalVideos ? ` in ${videos.one(a.video)}` : ''}`}
+                  />
+                </div>
+                {/* The words go under the picture, so nothing covers the face. */}
+                <p className="min-w-0 text-label">
+                  <strong className="block font-semibold">{spanWords(a)}</strong>
+                  <span className="block [overflow-wrap:anywhere]">
+                    {matchWords(a.score, result.threshold)} {score(a.score)}
+                    {inVideo(a.video)}
+                  </span>
+                </p>
+                {a.ranks.length > 1 && (
+                  <Button
+                    variant="text"
+                    size="small"
+                    className="-ml-1.5 justify-start self-start"
+                    aria-expanded={isOpen}
+                    aria-controls={allId}
+                    onClick={() => toggle(a.best_rank)}
+                  >
+                    {isOpen ? 'Hide the pictures' : `Show all ${formatCount(a.ranks.length)} pictures`}
+                  </Button>
+                )}
+              </li>
+              {isOpen && (
+                <li id={allId} className="col-span-full flex flex-col gap-3 rounded-card bg-selected p-4">
+                  <div>
+                    <h3 className="font-semibold">
+                      All {formatCount(a.ranks.length)} pictures, {spanWords(a)}
+                      {inVideo(a.video)}
+                    </h3>
+                    <p className="text-quiet">In time order. Check each one: someone else could be among them.</p>
+                  </div>
+                  <ul className="grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-2.5">
+                    {a.ranks.map((rank) => {
+                      const c = byRank.get(rank)
+                      if (!c) return null
+                      return (
+                        <li key={rank} className="flex min-w-0 flex-col gap-1.5">
+                          <div className="relative aspect-[4/5] overflow-hidden rounded-field bg-second">
+                            <Photo src={media.candidateFace(scan.id, rank)} alt={`Face found at ${videoTimeWords(c.time_s)}`} />
+                          </div>
+                          <p className="text-label">
+                            <strong className="block font-semibold">{videoTimeWords(c.time_s)}</strong>
+                            <span className="block">{score(c.score)}</span>
+                          </p>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </li>
+              )}
+            </Fragment>
+          )
+        })}
       </ul>
       <Disclosure summary="More details">
         <div className="flex flex-col gap-6">
           {videoKeys.map((key) => (
-            <Timeline key={key} name={videos.one(key)} candidates={candidates.filter((c) => c.video === key)} />
+            <Timeline key={key} name={videos.one(key)} appearances={appearances} video={key} />
           ))}
           <div className="overflow-x-auto">
             <table className="w-full min-w-[520px] text-left">
               <thead className="text-quiet">
                 <tr>
-                  <th className="py-2 pr-4 font-normal">Number</th>
+                  <th className="py-2 pr-4 font-normal">Possible sighting</th>
                   <th className="py-2 pr-4 font-normal">Time in video</th>
                   <th className="py-2 pr-4 font-normal">Similarity</th>
                   <th className="py-2 pr-4 font-normal">Face clarity</th>
@@ -373,15 +435,21 @@ function Results({ scan, again }: { scan: Scan; again: ReactNode }) {
                 </tr>
               </thead>
               <tbody>
-                {candidates.map((c) => (
-                  <tr key={c.rank} className="border-t border-second">
-                    <td className="py-2 pr-4">{c.rank}</td>
-                    <td className="py-2 pr-4">{videoTimeWords(c.time_s)}</td>
-                    <td className="py-2 pr-4">{c.score.toFixed(3)}</td>
-                    <td className="py-2 pr-4">{formatPercent(c.quality)}</td>
-                    <td className="py-2">{videos.one(c.video)}</td>
-                  </tr>
-                ))}
+                {appearances.flatMap((a, i) =>
+                  a.ranks.map((rank) => {
+                    const c = byRank.get(rank)
+                    if (!c) return null
+                    return (
+                      <tr key={rank} className="border-t border-second">
+                        <td className="py-2 pr-4">{i + 1}</td>
+                        <td className="py-2 pr-4">{videoTimeWords(c.time_s)}</td>
+                        <td className="py-2 pr-4">{c.score.toFixed(3)}</td>
+                        <td className="py-2 pr-4">{formatPercent(c.quality)}</td>
+                        <td className="py-2">{videos.one(c.video)}</td>
+                      </tr>
+                    )
+                  }),
+                )}
               </tbody>
             </table>
           </div>
@@ -392,22 +460,30 @@ function Results({ scan, again }: { scan: Scan; again: ReactNode }) {
   )
 }
 
-/** Where in each video the possible sightings are. */
-function Timeline({ name, candidates }: { name: string; candidates: Candidate[] }) {
+/** Where in a video the possible sightings are: one numbered mark per appearance. */
+function Timeline({ name, appearances, video }: { name: string; appearances: Appearance[]; video: string }) {
+  const clamp = (position: number) => Math.min(99, Math.max(1, position * 100))
   return (
     <figure className="flex flex-col gap-2">
       <figcaption className="font-semibold">Where they appear in {name}</figcaption>
       <div className="relative mt-5 h-10 rounded-field bg-selected">
-        {candidates.map((c) => (
-          <span
-            key={c.rank}
-            className="absolute -top-5 bottom-0 flex w-0 flex-col items-center"
-            style={{ left: `${Math.min(99, Math.max(1, c.position * 100))}%` }}
-          >
-            <span className="text-small font-semibold">{c.rank}</span>
-            <span className="w-0.5 flex-1 bg-ink" />
-          </span>
-        ))}
+        {appearances.map((a, i) => {
+          if (a.video !== video) return null
+          const left = clamp(a.start_position)
+          const width = Math.max(0, clamp(a.end_position) - left)
+          return (
+            <span
+              key={a.best_rank}
+              role="img"
+              aria-label={`Possible sighting ${i + 1}: ${spanWords(a)}`}
+              className="absolute -top-5 bottom-0 flex flex-col items-center"
+              style={{ left: `${left}%`, width: `${width}%`, minWidth: 2, transform: width ? undefined : 'translateX(-1px)' }}
+            >
+              <span className="text-small font-semibold">{i + 1}</span>
+              <span className="w-full min-w-0.5 flex-1 rounded-[2px] bg-ink" />
+            </span>
+          )
+        })}
       </div>
       <div className="flex justify-between text-small text-quiet">
         <span>Start</span>

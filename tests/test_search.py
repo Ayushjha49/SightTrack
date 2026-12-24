@@ -2,8 +2,8 @@ import numpy as np
 import pytest
 
 from spyderweb.retrieval.index import FaceIndex
-from spyderweb.retrieval.search import search_tracks
-from spyderweb.types import Template
+from spyderweb.retrieval.search import group_appearances, outcome_summary, search_tracks
+from spyderweb.types import SearchResult, Template, TrackCandidate
 
 rng = np.random.default_rng(0)
 
@@ -19,12 +19,19 @@ def near(target: np.ndarray, similarity: float) -> np.ndarray:
     return unit(similarity * target + np.sqrt(1 - similarity**2) * noise)
 
 
-def add(index: FaceIndex, vector: np.ndarray, track: int, frame: int, source: str = "clip.mp4"):
+def add(
+    index: FaceIndex,
+    vector: np.ndarray,
+    track: int,
+    frame: int,
+    source: str = "clip.mp4",
+    time_s: float | None = None,
+):
     index.add(
         vector,
         source_id=source,
         frame_index=frame,
-        timestamp_s=frame / 5,
+        timestamp_s=frame / 5 if time_s is None else time_s,
         track_id=track,
         bbox=(0, 0, 10, 10),
         quality=0.8,
@@ -104,3 +111,92 @@ def test_index_takes_its_size_from_the_first_face_and_handles_empty(tmp_path):
     empty.save(tmp_path / "empty")
     assert len(FaceIndex.load(tmp_path / "empty")) == 0
     assert FaceIndex.load(tmp_path / "empty").search(unit(rng.normal(size=128)), k=5) == []
+
+
+# Appearances: matches less than 5 s apart in one video are one card ---------------------
+
+
+def match(rank, start, end=None, score=0.5, video="clip.mp4", best=None) -> TrackCandidate:
+    """A match from `start` to `end` seconds (no end: only its best moment is known)."""
+    return TrackCandidate(
+        source_id=video,
+        track_id=rank,
+        best_frame_index=0,
+        best_timestamp_s=start if best is None else best,
+        score=score,
+        quality=0.8,
+        rank=rank,
+        start_s=start if end is not None else None,
+        end_s=end,
+    )
+
+
+def test_matches_under_5_seconds_apart_are_one_appearance():
+    # The 11-second video: 12 short tracks of one person, each under 5 s after the last.
+    matches = [match(i + 1, i * 0.9, i * 0.9 + 0.5, score=0.4 + i / 100) for i in range(12)]
+    matches.append(match(13, 14.4, 15.0))  # 4.9 s after the last one ended at 10.4 s
+
+    [appearance] = group_appearances(matches)
+
+    assert appearance.start_s == 0.0
+    assert appearance.end_s == 15.0
+    assert appearance.best.rank == 12  # the highest score is the card's picture
+    assert [m.rank for m in appearance.members] == list(range(1, 14))  # all kept, in time
+
+
+def test_matches_5_seconds_or_more_apart_are_separate_appearances():
+    # 2 s to 7 s is exactly 5 s apart, 9 s to 15.5 s more: three appearances, best first.
+    matches = [match(1, 0.0, 2.0, score=0.45), match(2, 7.0, 9.0, score=0.6), match(3, 15.5)]
+
+    appearances = group_appearances(matches)
+
+    assert [(a.start_s, a.end_s) for a in appearances] == [(7.0, 9.0), (15.5, 15.5), (0.0, 2.0)]
+    assert [[m.rank for m in a.members] for a in appearances] == [[2], [3], [1]]
+
+
+def test_the_gap_uses_start_and_end_times_when_a_match_has_them():
+    long = match(1, 0.0, 30.0, best=1.0)  # best face at 1 s, but the track lasts to 30 s
+    later = match(2, 33.0)  # no start or end: its best moment is used
+
+    [appearance] = group_appearances([later, long])
+
+    assert (appearance.start_s, appearance.end_s) == (0.0, 33.0)
+
+
+def test_matches_in_two_videos_are_never_one_appearance():
+    matches = [match(1, 3.0, 4.0, video="a.mp4"), match(2, 3.5, 4.0, score=0.7, video="b.mp4")]
+
+    appearances = group_appearances(matches)
+
+    assert [a.source_id for a in appearances] == ["b.mp4", "a.mp4"]
+    assert all(len(a.members) == 1 for a in appearances)
+
+
+def test_one_single_match_is_one_appearance():
+    [appearance] = group_appearances([match(1, 4.2)])
+
+    assert (appearance.start_s, appearance.end_s, appearance.best.rank) == (4.2, 4.2, 1)
+    assert group_appearances([]) == []
+
+
+def test_search_gives_each_track_its_start_and_end(subject):
+    index = FaceIndex()
+    add(index, near(subject.vector, 0.30), track=1, frame=0, time_s=0.0)  # below the level
+    add(index, near(subject.vector, 0.60), track=1, frame=5, time_s=1.0)
+    add(index, near(subject.vector, 0.50), track=1, frame=40, time_s=8.0)
+    add(index, near(subject.vector, 0.50), track=2, frame=50, time_s=10.0)
+
+    result = search_tracks([index], subject, threshold=0.36, top_r=10, target_fpir=0.01)
+
+    first = next(c for c in result.candidates if c.track_id == 1)
+    assert (first.start_s, first.end_s, first.best_timestamp_s) == (0.0, 8.0, 1.0)
+    assert [len(a.members) for a in group_appearances(result.candidates)] == [2]
+
+
+def test_the_log_counts_appearances_and_shows_the_score_as_a_percentage():
+    found = SearchResult("s", "SUB-0001", "arcface_r50", 0.36, 0.01, 40, 0.524,
+                         [match(1, 0.0, 1.0, score=0.524), match(2, 3.0, 4.0)])  # fmt: skip
+    nothing = SearchResult("s", "SUB-0001", "arcface_r50", 0.36, 0.01, 40, 0.315)
+
+    assert outcome_summary(found) == "1 appearance(s) · best 52%"
+    assert outcome_summary(nothing) == "No match · 40 faces · closest 32%"

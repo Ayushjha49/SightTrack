@@ -49,6 +49,20 @@ class TrackCandidate:
     quality: float
     rank: int
     bbox: BBox = (0, 0, 0, 0)  # face box in the best frame
+    start_s: float | None = None  # first and last face of the track, if known
+    end_s: float | None = None
+
+
+@dataclass(frozen=True)
+class Appearance:
+    """Matches in one video less than APPEARANCE_GAP_S apart: one person passing by, so
+    one card. Every match stays in `members`, since another person could be among them."""
+
+    source_id: str
+    start_s: float
+    end_s: float
+    best: TrackCandidate  # its highest score: the card's picture
+    members: tuple[TrackCandidate, ...]  # in time order
 
 
 @dataclass(frozen=True)

@@ -164,6 +164,11 @@ def test_operator_journey_enrol_scan_live_alert_decide(client, tmp_path):
     assert done["status"] == "done", done["error"]
     candidates = done["result"]["candidates"]
     assert candidates and candidates[0]["score"] > done["result"]["threshold"]
+    # A 2 s clip of one person: one appearance, holding every match, with the best picture.
+    [appearance] = done["result"]["appearances"]
+    assert sorted(appearance["ranks"]) == [c["rank"] for c in candidates]
+    assert appearance["best_rank"] == 1 and appearance["score"] == candidates[0]["score"]
+    assert 0 <= appearance["start_s"] <= appearance["end_s"] <= 2.1
     face = client.get(f"/api/scans/{scan['id']}/candidates/1/face.jpg")
     assert face.status_code == 200 and face.headers["content-type"] == "image/jpeg"
 

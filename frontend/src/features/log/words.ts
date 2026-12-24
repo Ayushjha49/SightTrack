@@ -4,6 +4,7 @@
 import type { AuditEntry, Subject } from '../../api/types'
 import { APP_NAME } from '../../lib/brand'
 import { falseAlarmLabel, modelLabel } from '../../lib/matching'
+import { scoreNumber } from '../../lib/score'
 
 /** The filters. Each shows the entries with any of its server action names. */
 export const LOG_FILTERS: { value: string; label: string; actions?: string[] }[] = [
@@ -93,11 +94,17 @@ export function personWords(subject: string, subjects: Subject[]): string {
   return found ? found.name : `Removed person (${subject})`
 }
 
+/** A score in a log line as "52%": new lines have it already, older ones say "0.52". */
+export function logPercent(text: string): string {
+  return text.endsWith('%') ? text : scoreNumber(Number(text), null)
+}
+
 /** Last-resort softening for lines not handled below. */
 function soften(text: string): string {
   return text
     .replace(/\boperator\b/gi, 'person')
-    .replace(/\bcandidate\(s\)/gi, 'possible sightings')
+    .replace(/\bappearance\(s\)/gi, 'possible sightings')
+    .replace(/\bcandidate\(s\)/gi, 'matching pictures')
     .replace(/\bcandidates?\b/gi, 'possible sighting')
     .replace(/\bsubjects?\b/gi, 'person')
     .replace(/\benrolled\b/gi, 'added')
@@ -223,10 +230,14 @@ export function detailWords(entry: AuditEntry): string {
       break
     case 'Search':
     case 'Search with a photo':
-      m = outcome.match(/^(.*) · (\d+) candidate\(s\) · best ([\d.]+)$/)
-      if (m) return `${m[1]}: ${m[2] === '1' ? 'one possible sighting' : `${m[2]} possible sightings`}, best similarity ${m[3]}`
-      m = outcome.match(/^(.*) · No match · (\d+) faces · closest ([-\d.]+)$/)
-      if (m) return `${m[1]}: no match in ${m[2]} faces, closest similarity ${m[3]}`
+      // Now: "2 appearance(s) · best 52%". Before 24 December 2026 every match was counted on
+      // its own and the score was written "0.52": those say "matching pictures".
+      m = outcome.match(/^(.*) · (\d+) appearance\(s\) · best (-?[\d.]+%?)$/)
+      if (m) return `${m[1]}: ${m[2] === '1' ? 'one possible sighting' : `${m[2]} possible sightings`}, best score ${logPercent(m[3])}`
+      m = outcome.match(/^(.*) · (\d+) candidate\(s\) · best (-?[\d.]+%?)$/)
+      if (m) return `${m[1]}: ${m[2] === '1' ? 'one matching picture' : `${m[2]} matching pictures`}, best score ${logPercent(m[3])}`
+      m = outcome.match(/^(.*) · No match · (\d+) faces · closest (-?[\d.]+%?)$/)
+      if (m) return `${m[1]}: no match in ${m[2]} ${m[2] === '1' ? 'face' : 'faces'}, closest score ${logPercent(m[3])}`
       break
     case 'Settings':
       return outcome

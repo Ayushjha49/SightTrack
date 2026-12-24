@@ -184,6 +184,18 @@ export interface Candidate {
   track_id: number
 }
 
+/** Matches in one video less than 5 s apart: one person passing, so one card. */
+export interface Appearance {
+  video: string
+  start_s: number
+  end_s: number
+  start_position: number // 0–1 along the video
+  end_position: number
+  best_rank: number // the match with the highest score: the card's picture
+  score: number
+  ranks: number[] // every match in it, in time order
+}
+
 export interface Scan {
   id: string
   template_id: string
@@ -201,6 +213,7 @@ export interface Scan {
     faces_searched: number
     best_score: number | null
     candidates: Candidate[]
+    appearances: Appearance[] // best score first
   } | null
 }
 

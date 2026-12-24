@@ -66,6 +66,7 @@ These are kept as they were decided. Section 1.2 lists the ones that changed lat
 | D36 | (new) | **This computer's camera** opens only when an owner turns it on, and turns off a minute after nobody has the app open, unless an owner keeps it watching |
 | D37 | (new) | **Encrypted backups**, off until an owner turns them on; the newest 7 are kept |
 | D38 | (new) | **Match scores** are shown as a percentage beside the level needed ("71% similar, 36% needed"), with the note that the score is similarity, not certainty |
+| D39 | D12 | **Appearances in video search**: a tracker often splits one person passing into many short tracks, so matches in the same video less than 5 s apart are shown as one possible sighting, with its best picture and score and "Show all" for every picture. Matching and the level don't change |
 
 ---
 

@@ -34,7 +34,7 @@ from spyderweb.enrolment.service import ConsentRequiredError, enrol_subject, tem
 from spyderweb.enrolment.template import NoFaceError, build_template, template_from_face
 from spyderweb.perception.engine import FaceEngine, load_image
 from spyderweb.retrieval.indexing import load_or_index
-from spyderweb.retrieval.search import outcome_summary, search_tracks
+from spyderweb.retrieval.search import group_appearances, outcome_summary, search_tracks
 from spyderweb.retrieval.threshold import ThresholdInfo, threshold_for
 from spyderweb.sources.addresses import AddressBook
 from spyderweb.sources.devices import list_cameras
@@ -929,6 +929,10 @@ class Runtime:
         }
         if result is not None:
             durations = {name: video_info(path).duration_s for name, path in job.sources.items()}
+
+            def position(video: str, time_s: float) -> float:
+                return round(time_s / max(durations.get(video, 1), 1e-6), 4)
+
             payload["result"] = {
                 "threshold": result.threshold,
                 "target_fpir": result.target_fpir,
@@ -941,12 +945,24 @@ class Runtime:
                         "quality": round(c.quality, 3),
                         "video": c.source_id,
                         "time_s": round(c.best_timestamp_s, 2),
-                        "position": round(
-                            c.best_timestamp_s / max(durations.get(c.source_id, 1), 1e-6), 4
-                        ),
+                        "position": position(c.source_id, c.best_timestamp_s),
                         "track_id": c.track_id,
                     }
                     for c in result.candidates
+                ],
+                # One card each: matches in a video less than 5 s apart, best score first.
+                "appearances": [
+                    {
+                        "video": a.source_id,
+                        "start_s": round(a.start_s, 2),
+                        "end_s": round(a.end_s, 2),
+                        "start_position": position(a.source_id, a.start_s),
+                        "end_position": position(a.source_id, a.end_s),
+                        "best_rank": a.best.rank,
+                        "score": round(a.best.score, 4),
+                        "ranks": [c.rank for c in a.members],
+                    }
+                    for a in group_appearances(result.candidates)
                 ],
             }
         return payload
